@@ -1,0 +1,160 @@
+// Prüft alle Themen-Generatoren und spielt Quizze im echten Browser durch
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errs = [];
+  p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
+  const problems = await p.evaluate(() => {
+    const out = [];
+    for (let kl = 1; kl <= 9; kl++) {
+      window.__setKl(kl);
+      for (const t of window.__TOPICS.filter((x) => x.kl[0] <= kl)) {
+        for (let k = 0; k < (t.kl[0] === kl || (kl === 4 && t.kl[1] >= 4) || (kl === 9 && t.kl[1] >= 9) ? 120 : 10); k++) {
+          let qs; try { qs = t.gen(); } catch (e) { out.push(t.id + ' gen threw ' + e.message); break; }
+          if (!qs.length) out.push(t.id + ' empty');
+          if (!t.reading && qs.length !== 10) out.push(`${t.id} (Kl ${kl}) count ${qs.length}`);
+          qs.forEach((q) => {
+            if (!q.prompt) out.push(t.id + ' no prompt');
+            if (q.t === 'choice') {
+              if (q.a < 0 || q.a >= q.opts.length) out.push(t.id + ' bad answer idx ' + JSON.stringify(q).slice(0, 160));
+              if (q.opts.length < 2) out.push(t.id + ' <2 opts ' + q.prompt);
+              const labels = q.opts.map((o) => o.key || o.l);
+              if (new Set(labels).size !== labels.length) out.push(t.id + ' dup opts ' + labels.join('|'));
+              if (labels.some((l) => l === undefined || l === '' || /undefined|NaN/.test(l))) out.push(t.id + ' empty opt ' + labels.join('|'));
+            } else if (q.t === 'tiles') { if (!q.target) out.push(t.id + ' tiles no target'); }
+            else if (q.t === 'tap') { if (!q.ok || !q.ok.length || q.ok.some((i) => !q.words[i])) out.push(t.id + ' tap bad'); }
+            else if (q.t === 'num') { if (!Number.isFinite(q.ans) || (q.ans < 0 && !q.neg) || (!q.dec && !Number.isInteger(q.ans))) out.push(t.id + ' bad num ' + q.ans + ' ' + (q.big || q.prompt)); if (q.dec && q.dec !== 'any' && Math.abs(q.ans * 100 - Math.round(q.ans * 100)) > 1e-6) out.push(t.id + ' dec'); if (q.dec === 'any' && Math.abs(q.ans * 1e4 - Math.round(q.ans * 1e4)) > 1e-6) out.push(t.id + ' dec'); if (String(q.ans).length > 9) out.push(t.id + ' too long'); }
+            else if (q.t === 'match') { if (q.pairs.length !== 4 || new Set(q.pairs.map((x) => x[0])).size !== 4 || new Set(q.pairs.map((x) => x[1])).size !== 4) out.push(t.id + ' match bad ' + JSON.stringify(q.pairs)); }
+            else out.push(t.id + ' unknown type ' + q.t);
+            if (/undefined|NaN/.test(JSON.stringify([q.prompt, q.big, q.tip, q.gapText, q.statement]))) out.push(t.id + ' undefined text ' + JSON.stringify([q.prompt, q.big, q.tip]).slice(0, 140));
+          });
+        }
+      }
+    }
+    window.__setKl(4);
+    return [...new Set(out)];
+  });
+  const perKl = await p.evaluate(() => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((kl) => ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1]).length).join('/')));
+  console.log('Themen je Klasse (de/en/ma/sk/gw):', perKl.map((x, i) => `Kl${i + 1}: ${x}`).join('  '));
+  console.log('TOPICS:', await p.evaluate(() => window.__TOPICS.length), 'problems:', problems.length);
+  problems.slice(0, 30).forEach((x) => console.log('  ', x));
+  // Onboarding + ein Quiz komplett durchklicken (immer erste Antwort / Kacheln der Reihe nach)
+  await p.fill('#nm', 'Testi');
+  await p.click('[data-act="start"]'); // ohne Klasse: Hinweis
+  console.log('ohne Klasse gestartet?', !!(await p.$('.pass .name')));
+  await p.click('[data-okl="4"]');
+  console.log('Name bleibt nach Klassenwahl:', await p.inputValue('#nm'));
+  await p.click('[data-act="start"]');
+  for (const tid of ['de-wortarten', 'en-animals', 'en-colours', 'en-clock', 'de-lesen-borin', 'en-read-ember', 'ma-kopf', 'ma-schrift-plus', 'ma-geld', 'ma-formen', 'ma-diagramm', 'ma-zahlen']) {
+    await p.click('[data-go="home"]').catch(() => {});
+    await p.click(`[data-realm="${tid.slice(0, 2)}"]`);
+    if (!(await p.$(`[data-topic="${tid}"]`))) { const sm = await p.$('details.older summary'); if (sm) await sm.click(); }
+    await p.click(`[data-topic="${tid}"]`);
+    for (let i = 0; i < 12; i++) {
+      if (!(await p.$('.qprompt'))) break;
+      if (await p.$('.opt')) await p.click('.opt >> nth=0');
+      else if (await p.$('.key')) { await p.click('[data-key="4"]'); await p.click('[data-key="2"]'); await p.click('[data-act="check"]'); }
+      else if (await p.$('.chip')) await p.click('.chip >> nth=0');
+      else if (await p.$('.tile')) { while (await p.$('.tile:not(.used)') && !(await p.$('#sheet.show'))) await p.click('.tile:not(.used) >> nth=0'); }
+      else if (await p.$('.mbtn')) {
+        // Paare korrekt lösen über interne Daten
+        for (let k = 0; k < 4; k++) {
+          await p.click(`[data-ml="${k}"]`);
+          const r = await p.evaluate((k) => { const L = document.querySelector(`[data-ml="${k}"]`).textContent; return window.__matchRight ? window.__matchRight(L) : null; }, k);
+          const rights = await p.$$('[data-mr]:not(.done)');
+          for (const rb of rights) { await rb.click(); if (await p.$(`[data-ml="${k}"].done`)) break; }
+        }
+      }
+      await p.waitForSelector('#sheet.show', { timeout: 3000 });
+      await p.click('[data-act="next"]');
+    }
+    await p.waitForSelector('.result', { timeout: 3000 });
+    console.log('finished', tid, await p.textContent('.result h1'));
+    await p.click('[data-act="resback"]');
+  }
+  const st = await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('ascheron-abenteurer-v1')); return JSON.parse(localStorage.getItem('ascheron-lernabenteuer-v1-' + P.active)); });
+  console.log('state xp', st.xp, 'silver', st.silver, 'mistakes', st.mistakes.length, 'stars', JSON.stringify(st.stars));
+
+  // --- Mehrere Abenteurer: getrennte Spielstände ---
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
+  await p.click('[data-go="profiles"]');
+  await p.click('[data-act="newprof"]');
+  await p.fill('#nm', 'Zweitkind'); await p.click('[data-okl="1"]'); await p.click('[data-act="start"]');
+  const two = await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('ascheron-abenteurer-v1')); return P.ids.map((id) => { const s = JSON.parse(localStorage.getItem('ascheron-lernabenteuer-v1-' + id)); return { id, name: s.name, xp: s.xp, active: P.active === id }; }); });
+  console.log('profiles:', JSON.stringify(two));
+  console.log('Zweitkind Klasse:', await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('ascheron-abenteurer-v1')); return JSON.parse(localStorage.getItem('ascheron-lernabenteuer-v1-' + P.active)).kl; }));
+  for (const tid of ['de-k1-anlaut', 'de-k1-wortbild', 'de-lesen-mo', 'en-k1-animals', 'en-k1-numbers', 'ma-k1-plus20', 'ma-k1-geld', 'sk-tierkinder', 'sk-wetter', 'sk-schwimmen']) {
+    await p.click('[data-go="home"]').catch(() => {});
+    await p.click(`[data-realm="${tid.slice(0, 2)}"]`);
+    await p.click(`[data-topic="${tid}"]`);
+    for (let i = 0; i < 12; i++) {
+      if (!(await p.$('.qprompt'))) break;
+      if (await p.$('.opt')) await p.click('.opt >> nth=0');
+      else if (await p.$('.key')) { await p.click('[data-key="7"]'); await p.click('[data-act="check"]'); }
+      else if (await p.$('.mbtn')) { for (let k = 0; k < 4; k++) { await p.click(`[data-ml="${k}"]`); for (const rb of await p.$$('[data-mr]:not(.done)')) { await rb.click(); if (await p.$(`[data-ml="${k}"].done`)) break; } } }
+      await p.waitForSelector('#sheet.show', { timeout: 3000 });
+      await p.click('[data-act="next"]');
+    }
+    await p.waitForSelector('.result', { timeout: 3000 });
+    console.log('Kl1 finished', tid, await p.textContent('.result h1'));
+    await p.click('[data-act="resback"]');
+  }
+  await p.click('[data-go="home"]').catch(() => {});
+  console.log('Kl1 Mathe-Themen sichtbar:', await p.evaluate(() => { document.querySelector('[data-realm="ma"]').click(); return [...document.querySelectorAll('[data-topic]')].map((b) => b.dataset.topic).join(','); }));
+  while (await p.$('.modal [data-act="close"]')) { await p.click('.modal [data-act="close"]'); await p.waitForTimeout(150); }
+  await p.click('[data-go="pass"]'); await p.click('[data-kl="3"]');
+  console.log('Klassenwechsel-Modal:', (await p.textContent('.modal')).replace(/\s+/g, ' ').slice(0, 80)); await p.click('[data-act="close"]');
+  await p.click('[data-go="home"]'); await p.click('[data-realm="ma"]');
+  console.log('Kl3 Mathe: Themen', (await p.$$('main > [data-topic]')).length, '| Wiederholen:', (await p.textContent('details.older summary')).replace(/\s+/g, ' ').trim());
+  await p.click('[data-go="home"]');
+  // Zweitkind wechselt die Währung – Testi darf das nicht betreffen
+  await p.click('[data-realm="ma"]'); await p.click('[data-cur="gold"]');
+  const curs = await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('ascheron-abenteurer-v1')); return P.ids.map((id) => JSON.parse(localStorage.getItem('ascheron-lernabenteuer-v1-' + id)).cur); });
+  console.log('currencies per profile:', curs.join(','));
+  const units = await p.evaluate(() => { const t = window.__TOPICS.find((x) => x.id === 'ma-geld'); return [...new Set(t.gen().map((q) => q.unit))].join(','); });
+  console.log('geld units (gold):', units);
+  await p.click('[data-cur="eur"]');
+  console.log('geld units (eur):', await p.evaluate(() => [...new Set(window.__TOPICS.find((x) => x.id === 'ma-geld').gen().map((q) => q.unit))].join(',')));
+  // Fünfter Abenteurer darf nicht gehen: 2 weitere anlegen (=4), dann kein "Neu"-Knopf mehr
+  for (const n of ['Drei', 'Vier']) { await p.click('[data-go="home"]').catch(() => {}); await p.goto('file://' + path.resolve(__dirname, '../dist/index.html')); await p.click('[data-act="newprof"]'); await p.fill('#nm', n); await p.click('[data-okl="2"]'); await p.click('[data-act="start"]'); }
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
+  console.log('start screen:', await p.textContent('h1'), '| new-button present with 4:', !!(await p.$('[data-act="newprof"]')), '| cards:', (await p.$$('[data-prof]')).length);
+  // Löschen eines Abenteurers
+  await p.click('[data-prof] >> nth=3'); await p.click('[data-go="pass"]'); await p.click('[data-act="reset"]'); await p.click('[data-act="resetyes"]');
+  console.log('after delete cards:', (await p.$$('[data-prof]')).length);
+  // Migration aus alter Version
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ascheron-lernabenteuer-v1', JSON.stringify({ v: 1, name: 'Alt', xp: 950, silver: 120, correct: 310, owned: ['stern', 'burgund'], stars: {} })); });
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html')); await p.waitForTimeout(800);
+  console.log('migrated:', await p.textContent('.pass .name'), '| award modal:', (await p.$('.modal')) ? (await p.textContent('.modal')).replace(/\s+/g, ' ').slice(0, 90) : 'none');
+  // --- Klasse 5–9 ---
+  await p.evaluate(() => localStorage.clear());
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
+  await p.fill('#nm', 'Sek'); await p.click('[data-okl="7"]'); await p.click('[data-act="start"]');
+  console.log('Kl7 Fächer:', await p.$$eval('[data-realm]', (bs) => bs.map((b) => b.dataset.realm + '=' + b.querySelector('.big').textContent).join(', ')));
+  for (const tid of ['de-k7-konjunktiv', 'de-k5-kasus', 'de-k5-satzglieder', 'en-k7-if', 'en-k5-verbs', 'en-k5-jobs', 'ma-k7-gleichungen', 'ma-k6-negativ', 'sk-nw-strom', 'sk-nw-stoffe', 'gw-europa', 'gw-antike']) {
+    await p.click('[data-go="home"]').catch(() => {});
+    await p.click(`[data-realm="${tid.slice(0, 2)}"]`);
+    if (!(await p.isVisible(`[data-topic="${tid}"]`))) { const sm = await p.$('details.older summary'); if (sm) await sm.click(); }
+    await p.click(`[data-topic="${tid}"]`);
+    for (let i = 0; i < 12; i++) {
+      if (!(await p.$('.qprompt'))) break;
+      if (await p.$('.opt')) await p.click('.opt >> nth=0');
+      else if (await p.$('.key')) { if (await p.$('[data-key="−"]')) await p.click('[data-key="−"]'); await p.click('[data-key="4"]'); await p.click('[data-act="check"]'); }
+      else if (await p.$('.tile')) { while (await p.$('.tile:not(.used)') && !(await p.$('#sheet.show'))) await p.click('.tile:not(.used) >> nth=0'); }
+      else if (await p.$('.mbtn')) { for (let k = 0; k < 4; k++) { await p.click(`[data-ml="${k}"]`); for (const rb of await p.$$('[data-mr]:not(.done)')) { await rb.click(); if (await p.$(`[data-ml="${k}"].done`)) break; } } }
+      await p.waitForSelector('#sheet.show', { timeout: 3000 });
+      await p.click('[data-act="next"]');
+    }
+    await p.waitForSelector('.result', { timeout: 3000 });
+    console.log('Kl7 finished', tid, await p.textContent('.result h1'));
+    await p.click('[data-act="resback"]');
+  }
+  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="pass"]'); await p.click('[data-kl="9"]');
+  console.log('Klasse 9 Modal:', (await p.textContent('.modal')).replace(/\s+/g, ' ').slice(0, 80)); await p.click('[data-act="close"]');
+  console.log('errors:', errs.length ? errs : 'none');
+  await b.close();
+})();

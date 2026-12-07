@@ -1,0 +1,7 @@
+dist/
+build/
+*.zip
+node_modules/
+# Signier-Schluessel nie hochladen
+*.keystore
+*.jks

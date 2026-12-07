@@ -50,7 +50,7 @@ h3 { font-family: var(--f-cap); font-weight: 700; color: var(--gold); margin: 0;
 /* Abenteurer-Pass */
 .pass { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; }
 .pass .name { font-family: var(--f-cap); font-weight: 700; font-size: 22px; color: var(--gold); line-height: 1.1; word-break: break-word; }
-.rankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.rankrow { display: flex; align-items: center; gap: 4px 8px; margin-top: 4px; flex-wrap: wrap; }
 .rank { font-family: var(--f-cap); font-weight: 700; font-size: 15px; color: var(--ink); background: var(--gold); border-radius: 6px; padding: 1px 8px; }
 .xpbar { height: 12px; border-radius: 8px; background: #0f0a07; border: 1px solid var(--gold4); overflow: hidden; margin-top: 8px; }
 .xpbar > div { height: 100%; background: linear-gradient(90deg, #9a7c42, #e3c47e); border-radius: 8px; transition: width .6s ease; }
@@ -389,3 +389,58 @@ details.mtops summary { cursor: pointer; font-weight: 700; color: var(--gold); m
 .modal .ta { min-height: 190px; font-size: 15px; text-align: left; }
 .sealwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--f-cap); font-weight: 700; color: var(--gold); animation: pop .5s ease; }
 .sealwrap .cr { width: 84px; height: 98px; }
+
+/* ---------- Klasse 10 & Abschlussprüfungen (v1.7) ---------- */
+.klbtns.six { grid-template-columns: repeat(3, 1fr); }
+.passage { white-space: pre-line; }
+.opt.picked { background: #f3e2b0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(227,196,126,.45), 0 3px 0 #7a6234; }
+.numdisp.picked { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(227,196,126,.45); }
+.examcard { border-color: var(--gold); }
+.excard { display: flex; flex-direction: column; gap: 12px; }
+.excard.mine { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(227,196,126,.35), 0 8px 24px rgba(0,0,0,.4); }
+.exhead { display: flex; gap: 12px; align-items: center; }
+.exhead .ico { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(227,196,126,.12); border: 2px solid var(--gold3); color: var(--gold); }
+.exhead .ico svg { width: 26px; height: 26px; }
+.exhead .big { font-family: var(--f-cap); font-weight: 700; font-size: 19px; line-height: 1.2; }
+.exfach { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.exbtn { min-height: 64px; border-radius: 14px; border: 2px solid var(--gold3); background: rgba(11,8,6,.5); color: var(--text, #f3e6c8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; }
+.exbtn b { font-size: 16px; color: var(--gold); }
+.exbtn span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.exbtn.n1, .exbtn.n2, .exbtn.n3, .exbtn.n4 { border-color: #6fbf62; }
+.exbtn.n5, .exbtn.n6 { border-color: #e07a63; }
+.exparts { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.exparts div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(11,8,6,.45); font-size: 15px; }
+.exparts b { color: var(--gold); white-space: nowrap; }
+.notebig { width: 120px; height: 120px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 4px solid var(--gold); background: rgba(11,8,6,.55); margin: 6px auto; animation: pop .5s; }
+.notebig b { font-family: var(--f-deco); font-size: 60px; line-height: 1; color: var(--gold); }
+.notebig span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.notebig.n1, .notebig.n2 { border-color: #6fbf62; box-shadow: 0 0 24px rgba(111,191,98,.35); }
+.notebig.n5, .notebig.n6 { border-color: #e07a63; }
+.exsecs { display: flex; flex-direction: column; gap: 10px; }
+.secrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 15px; }
+.secrow b { color: var(--gold); }
+.secrow i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(11,8,6,.6); overflow: hidden; }
+.secrow em { display: block; height: 100%; background: linear-gradient(90deg, var(--gold3), var(--gold)); border-radius: 4px; }
+.exreview summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+.exq { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(227,196,126,.18); }
+.exq .badge { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; margin-top: 2px; }
+.exq .badge svg { width: 16px; height: 16px; }
+.exq.ok .badge { background: var(--ok); }
+.exq.bad .badge { background: var(--bad); }
+.exqt { font-weight: 700; font-size: 15.5px; line-height: 1.35; white-space: pre-line; }
+.zeugnis { background: var(--parch); color: var(--ink); border-radius: 6px; padding: 26px 22px 20px; border: 3px double #8a6a2a; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 40px rgba(122,98,52,.25); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.zeugnis .zk { font-family: var(--f-cap); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #6b4c17; }
+.zeugnis h1 { font-family: var(--f-deco); font-size: 29px; line-height: 1.1; margin: 0; color: #4a2f0c; }
+.zeugnis .zsub { font-weight: 700; font-size: 16px; color: #6b4c17; }
+.zeugnis p { margin: 4px 0; font-size: 16px; }
+.ztab { display: flex; flex-direction: column; border-top: 1px solid #b9a074; }
+.ztab div { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #b9a074; font-size: 18px; }
+.ztab b { font-size: 20px; }
+.ztab i { font-weight: 400; font-size: 15px; color: #6b4c17; }
+.zavg { font-size: 18px; }
+.zres { font-family: var(--f-cap); font-weight: 700; font-size: 22px; letter-spacing: .06em; color: #8a3a1e; }
+.zeugnis.ok .zres { color: #2c6328; }
+.zfoot { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 14px; color: #6b4c17; }
+.zfoot .cr { width: 64px; height: auto; }
+.examres .row { display: flex; gap: 10px; width: 100%; }
+.examres .row .btn { flex: 1; }

@@ -1,6 +1,16 @@
 # Lernabenteuer · Ascheron
 
-Lern-App für die Klassen 1–9 (Deutsch, Englisch, Mathe, Sachkunde bzw. Naturwissenschaften, ab Klasse 5 auch Erdkunde & Geschichte) im Stil der „Bibel der Welt“.
+Lern-App für die Klassen 1–10 (Deutsch, Englisch, Mathe, Sachkunde bzw. Naturwissenschaften, ab Klasse 5 auch Erdkunde & Geschichte) im Stil der „Bibel der Welt“.
+
+Version 1.7: **Klasse 10 und drei Abschlussprüfungen**
+- Klassenwahl jetzt bis **Klasse 10**. Der Stoff der Mittelstufe (bis Klasse 9) bleibt in Klasse 10 aktuell, dazu kommen **14 neue Themen**: quadratische Funktionen & Parabeln, Exponentialfunktion & Logarithmus, Sinussatz/Kosinussatz/Bogenmaß (Gymnasium), Kredit/Raten/Sparen, Mathe im Beruf (Hauptschule), Drama & Lyrik, Sachtexte & Argumentieren, Textanalyse auf Englisch, global English, organische Chemie, Induktion & Elektrizität, Umwelt & Nachhaltigkeit, Deutschland nach 1945, Politik & Europa. Alle neuen Mathe-Aufgaben rechnet `tools/math4check.js` nach.
+- **Prüfungshalle** (Startseite ab Klasse 9): drei Übungs-Abschlussprüfungen, jede mit **Deutsch, Mathe und Englisch**:
+  - **Hauptschulabschluss nach Klasse 10 (HSA 10):** Leseverstehen (Azubi-Bericht, Umfrage zum Handy), Rechtschreibung, Bewerbung & Alltagstexte; Grundwissen und Alltags-/Berufsmathe (Lohn, Kredit, Fliesen, Mehrwertsteuer); Reading, Language, Mediation im Alltag.
+  - **Mittlerer Schulabschluss (MSA):** Kommentar zum Schulbeginn, Kurzgeschichte „Die Entscheidung“, Grammatik (Konjunktiv, Passiv, Nebensätze, Stilmittel), Argumentieren; Funktionen, Zinsen, Körper, Gleichungssysteme, Parabeln, Baumdiagramme; Reading, Language, Mediation.
+  - **Zentrale Prüfung Gymnasium (ZP 10):** Gedichtanalyse (Eichendorff, „Mondnacht“), Kommentar zum Wahlalter 16, Literaturepochen, Drama, Erörterung; Trigonometrie, Wachstum, Logarithmus, Sinus-/Kosinussatz, Parabeln; englischer Sachtext über KI in der Schule, literarischer Auszug, Analysis & Mediation.
+- Wie in der echten Prüfung: keine Tipps, keine Rückmeldung während der Prüfung. Am Ende gibt es **Punkte je Prüfungsteil, eine Note (1–6)** und eine Liste aller Aufgaben mit Lösung und Erklärung. Falsche Aufgaben landen in der Fehler-Schmiede.
+- **Abschlusszeugnis** je Prüfung mit der besten Note pro Fach und Durchschnitt. Bestanden: Schnitt 4,0 oder besser, keine 6, höchstens eine 5. Neue Trophäe **Zeugnisrolle** für die erste bestandene Prüfung.
+- Hinweis: Es sind Übungsprüfungen, angelehnt an die zentralen Prüfungen der Länder. Echte Aufgaben, Dauer und Notenschlüssel unterscheiden sich je nach Bundesland.
 
 Version 1.6: **Gymnasium, Realschule und Hauptschule getrennt**
 - Ab Klasse 5 wählt man die **Schulform**: Gymnasium, Realschule/Gesamtschule oder Hauptschule/Mittelschule (beim Anlegen und im Pass unter „Meine Schulform“). Die Schulform steht neben der Klasse im Pass und auf der Profilkarte. Bestehende Spielstände starten mit „Realschule“, also mit allen bisherigen Themen.
@@ -62,7 +72,7 @@ Update: Die neue APK einfach über die alte installieren. Der Spielstand bleibt 
 Die App braucht kein Internet, sammelt keine Daten, hat keine Werbung und keine Käufe.
 
 ## Ordner
-- `web/` – Quellcode (Inhalte: `data-de.js`, `data-en.js`, `data-low.js` (Klasse 1–2), `data-sk.js` (Sachkunde), `math.js`, `math2.js` (Mathe 5–9), `math3.js` (Mathe nach Schulform), `data-sf.js` (Extra-Themen nach Schulform), `data-sek.js` (Deutsch & Englisch 5–9), `data-nw.js` (Naturwissenschaften), `data-gw.js` (Erdkunde & Geschichte), `pack.js` (Lernpakete); Logik: `app.js`; Stil: `app.css`)
+- `web/` – Quellcode (Inhalte: `data-de.js`, `data-en.js`, `data-low.js` (Klasse 1–2), `data-sk.js` (Sachkunde), `math.js`, `math2.js` (Mathe 5–9), `math3.js` (Mathe nach Schulform), `data-sf.js` (Extra-Themen nach Schulform), `math4.js` und `data-k10.js` (Klasse 10), `exams.js` (die drei Abschlussprüfungen), `data-sek.js` (Deutsch & Englisch 5–9), `data-nw.js` (Naturwissenschaften), `data-gw.js` (Erdkunde & Geschichte), `pack.js` (Lernpakete); Logik: `app.js`; Stil: `app.css`)
 - `android/` – Android-Hülle (WebView + Text-to-Speech). **`release.keystore` aufheben!** Updates müssen mit demselben Schlüssel signiert werden.
 - `tools/` – Bündeln, Tests, Screenshots, Icons
 
@@ -73,6 +83,7 @@ node tools/test.js     # prüft alle Themen für jede Klasse
 node tools/mathcheck.js # rechnet alle Mathe-Aufgaben nach (Klasse 1–4)
 node tools/math2check.js # rechnet alle Mathe-Aufgaben nach (Klasse 5–9)
 node tools/math3check.js # rechnet die Mathe-Extras nach Schulform nach
+node tools/math4check.js # rechnet die Mathe-Themen der Klasse 10 nach
 node tools/packtest.js  # testet Elternbereich und Lernpakete
 node tools/audit.js     # sucht doppeldeutige Antworten und Sprachfehler
 ./build-apk.sh         # → dist/Lernabenteuer-Ascheron.apk

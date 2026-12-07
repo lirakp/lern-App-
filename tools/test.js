@@ -10,7 +10,7 @@ const path = require('path');
   await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
   const problems = await p.evaluate(() => {
     const out = [];
-    for (let kl = 1; kl <= 9; kl++) {
+    for (let kl = 1; kl <= 10; kl++) {
       window.__setKl(kl);
       for (const t of window.__TOPICS.filter((x) => x.kl[0] <= kl)) {
         for (let k = 0; k < (t.kl[0] === kl || (kl === 4 && t.kl[1] >= 4) || (kl === 9 && t.kl[1] >= 9) ? 120 : 10); k++) {
@@ -38,9 +38,9 @@ const path = require('path');
     window.__setKl(4);
     return [...new Set(out)];
   });
-  const perKl = await p.evaluate(() => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((kl) => ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1]).length).join('/')));
+  const perKl = await p.evaluate(() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((kl) => ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1]).length).join('/')));
   console.log('Themen je Klasse (de/en/ma/sk/gw):', perKl.map((x, i) => `Kl${i + 1}: ${x}`).join('  '));
-  const perSf = await p.evaluate(() => ['gy', 'rs', 'hs'].map((sf) => sf + ': ' + [5, 6, 7, 8, 9].map((kl) => 'Kl' + kl + ' ' + ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1] && (!t.sf || t.sf.includes(sf))).length).join('/')).join('  ')));
+  const perSf = await p.evaluate(() => ['gy', 'rs', 'hs'].map((sf) => sf + ': ' + [5, 6, 7, 8, 9, 10].map((kl) => 'Kl' + kl + ' ' + ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1] && (!t.sf || t.sf.includes(sf))).length).join('/')).join('  ')));
   console.log('Themen je Schulform:'); perSf.forEach((x) => console.log('  ', x));
   console.log('TOPICS:', await p.evaluate(() => window.__TOPICS.length), 'problems:', problems.length);
   problems.slice(0, 30).forEach((x) => console.log('  ', x));
@@ -196,7 +196,63 @@ const path = require('path');
   console.log('Chip nach Wechsel:', await p.textContent('.pass .klchip'));
   for (const tid of ['ma-gy-k9-trigo', 'ma-gy-k9-strahlensatz', 'ma-gy-k9-wachstum', 'ma-gy-k8-baum', 'de-gy-k8-epochen', 'de-gy-k8-eroerterung', 'de-gy-k7-nebensatz', 'en-gy-k9-tenses', 'en-gy-k8-gerund', 'en-gy-k7-culture', 'sk-gy-k9-kern', 'sk-gy-k8-atome', 'sk-gy-k8-druck', 'sk-gy-k8-steuerung', 'gw-gy-k9-weimar', 'gw-gy-k7-methoden', 'ma-k9-quadratisch']) await play(tid, 'GY Kl9');
   console.log('GY Kl9 sieht Prüfungstraining Hauptschule:', await visible('ma', 'ma-hs-k9-abschluss'), '(soll false)');
-  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="profiles"]');
+  // --- Klasse 10 & Abschlussprüfungen ---
+  const exGen = await p.evaluate(() => {
+    const out = [], cnt = {};
+    window.EXAMS.LIST.forEach((ex) => ['de', 'ma', 'en'].forEach((f) => {
+      const want = ex.parts[f].sections.reduce((a, s) => a + s.n, 0);
+      for (let k = 0; k < 150; k++) {
+        const qs = window.__examQs(ex.id, f);
+        cnt[ex.id + '-' + f] = want;
+        if (qs.length !== want) out.push(`${ex.id}-${f} count ${qs.length}/${want}`);
+        const keys = qs.map((q) => [q.prompt, q.statement, q.gapText, q.big, q.ans, q.opts ? q.opts[q.a].l : ''].join('|'));
+        if (new Set(keys).size !== keys.length) out.push(`${ex.id}-${f} doppelte Aufgabe`);
+        qs.forEach((q) => {
+          if (q.t !== 'choice' && q.t !== 'num') out.push(`${ex.id}-${f} type ${q.t}`);
+          if (q.t === 'choice' && (q.a < 0 || new Set(q.opts.map((o) => o.l)).size !== q.opts.length)) out.push(`${ex.id}-${f} opts ${q.prompt}`);
+          if (!q.pts || q.sec == null) out.push(`${ex.id}-${f} pts/sec fehlen`);
+          if (/undefined|NaN/.test(JSON.stringify([q.prompt, q.statement, q.gapText, q.big, q.opts]))) out.push(`${ex.id}-${f} undefined ${q.prompt}`);
+        });
+      }
+    }));
+    return { out: [...new Set(out)], cnt };
+  });
+  console.log('Prüfungen (je 150x erzeugt):', JSON.stringify(exGen.cnt), 'Probleme:', exGen.out.length ? exGen.out.slice(0, 20) : 'keine');
+  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="pass"]'); await p.click('[data-kl="10"]');
+  console.log('Klasse 10 Modal:', (await p.textContent('.modal')).replace(/\s+/g, ' ').slice(0, 160)); await p.click('[data-act="close"]');
+  for (const tid of ['ma-k10-parabel', 'ma-gy-k10-log', 'ma-gy-k10-kosinus', 'de-gy-k10-drama', 'de-k10-sachtext', 'en-gy-k10-analysis', 'en-k10-world', 'sk-k10-organik', 'sk-k10-induktion', 'gw-k10-nachkrieg', 'gw-k10-politik', 'ma-gy-k9-trigo']) await play(tid, 'GY Kl10');
+  console.log('GY Kl10 sieht Mathe im Beruf (HS):', await visible('ma', 'ma-hs-k10-beruf'), '(soll false)');
+  async function exam(key, good) {
+    await p.waitForTimeout(1200); await closeModals();
+    await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="exams"]');
+    await p.click(`[data-exam="${key}"]`); await p.click('[data-act="exgo"]');
+    let n = 0;
+    for (let i = 0; i < 40; i++) {
+      await p.waitForTimeout(60);
+      if (!(await p.$('.qprompt'))) break;
+      const q = await p.evaluate(() => { const Q = window.__Q(), q = Q.qs[Q.i]; return { t: q.t, a: q.a, ans: q.ans }; });
+      const right = n < good;
+      if (q.t === 'choice') await p.click(`.opt >> nth=${right ? q.a : (q.a + 1) % 2}`);
+      else {
+        const s = right ? String(q.ans).replace('.', ',').replace('-', '−') : '987';
+        for (const ch of s) await p.click(`[data-key="${ch}"]`);
+        await p.click('[data-act="check"]');
+      }
+      n++;
+      await p.waitForFunction((k) => { const Q = window.__Q(); return !document.querySelector('.qprompt') || (Q && Q.i >= k); }, n, { timeout: 3000 });
+    }
+    await p.waitForSelector('.examres', { timeout: 3000 });
+    console.log('Prüfung', key, n, 'Aufgaben:', (await p.textContent('.examres .notebig')).trim(), '|', (await p.textContent('.examres .hero div:last-child')).trim());
+  }
+  await exam('gy:de', 99); await exam('gy:ma', 99); await exam('gy:en', 9);
+  await p.waitForTimeout(1500);
+  while (await p.$('.modal [data-act="close"]')) await p.click('.modal [data-act="close"]');
+  await p.click('[data-zeug="gy"]');
+  console.log('Zeugnis GY:', (await p.textContent('.zeugnis')).replace(/\s+/g, ' ').trim().slice(0, 220));
+  await exam('hs:ma', 3);
+  console.log('Wappen Zeugnisrolle:', await p.evaluate(() => JSON.parse(localStorage.getItem('ascheron-lernabenteuer-v1-' + JSON.parse(localStorage.getItem('ascheron-abenteurer-v1')).active)).owned.includes('zeugnis')));
+  await p.waitForTimeout(1200); await closeModals();
+  await p.click('.examres [data-go="exams"]'); await p.click('[data-go="home"]'); await p.click('[data-go="profiles"]');
   console.log('Profilkarte:', await p.textContent('.prof .klchip'));
   console.log('errors:', errs.length ? errs : 'none');
   await b.close();

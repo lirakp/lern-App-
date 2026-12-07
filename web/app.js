@@ -121,6 +121,7 @@
     banner: { name: 'Banner', award: true, d: 'M4 1.5h2.2v21H4zM6.2 2.5H20l-3.5 5 3.5 5H6.2z', d2: circ(12.5, 7.5, 2) },
     globus: { name: 'Globus', award: true, d: circ(12, 10, 7.5) + 'M11.2 17.5h1.6v3h-1.6zM7 21h10v1.8H7z', d2: 'M5 9.4h14v1.2H5zM11.4 2.5h1.2v15h-1.2z', d3: 'M8 6c2 1 3 3 2 5s-2 3-1 5M15 4c-1 2 1 3 2 5' },
     gelehrtenhut: { name: 'Gelehrtenhut', award: true, d: 'M12 3l11 5-11 5L1 8zM5.5 10.5v5c3 3 10 3 13 0v-5L12 13.5zM21 9v7h-1.4V9.6z' + circ(20.3, 17, 1.4) },
+    zeugnis: { name: 'Zeugnisrolle', award: true, d: 'M3 1.5h18v3.2H3zM3 16.8h18v3.2H3zM5 4.7h14v12.1H5zM14.4 20h1.5l-.9 3.5-1.5-1zM16.6 20h1.5l1 2.6-1.5.9z', d2: 'M8 7.2h8v1.3H8zM8 9.9h8v1.3H8zM8 12.6h4.4v1.3H8z' + circ(16, 15.6, 3), d3: circ(16, 15.6, 1.9) },
     drachenei: { name: 'Drachenei', award: true, d: 'M12 1.5c4 0 7.5 7.5 7.5 13a7.5 7.5 0 0 1-15 0c0-5.5 3.5-13 7.5-13z', d2: 'M7 12l2.5-2 2.5 2 2.5-2 2.5 2v1.4l-2.5-2-2.5 2-2.5-2L7 13.4z' + circ(9, 17, 1.2) + circ(15, 17.5, 1) },
   };
   const COLORS = {
@@ -153,7 +154,7 @@
   const fresh = () => ({
     v: 1, name: '', emblem: 'stern', color: 'burgund', owned: ['stern', 'burgund', 'smaragd', 'saphir'],
     xp: 0, silver: 0, stars: {}, plays: {}, tstats: {}, correct: 0, wrong: 0, mistakes: [], words: {},
-    daily: '', streak: { last: '', n: 0 }, best: 0, fixed: 0, cur: 'eur', kl: 4, sf: 'rs', sound: true, voice: true, boss: {},
+    daily: '', streak: { last: '', n: 0 }, best: 0, fixed: 0, cur: 'eur', kl: 4, sf: 'rs', sound: true, voice: true, boss: {}, exams: {},
   });
   // Bis zu 4 Abenteurer, jeder mit eigenem Spielstand unter KEY-<id>
   const PKEY = 'ascheron-abenteurer-v1', MAXP = 4;
@@ -184,7 +185,8 @@
     zahnrad: { need: '5 Mathe-Themen mit 3 Sternen', prog: () => [full('ma'), 5] },
     lupe: { need: '5 Sachkunde-Themen mit 3 Sternen', prog: () => [full('sk'), 5] },
     globus: { need: '5 Erdkunde-&-Geschichte-Themen mit 3 Sternen', prog: () => [full('gw'), 5] },
-    gelehrtenhut: { need: '15 Themen aus Klasse 5–9 mit 3 Sternen', prog: () => [TOPICS.filter((t) => t.kl[0] >= 5 && (S.stars[t.id] || 0) >= 3).length, 15] },
+    zeugnis: { need: 'Eine Abschlussprüfung bestehen (Deutsch, Mathe und Englisch, Durchschnitt 4,0 oder besser)', prog: () => [EXAMS.LIST.some((e) => examPassed(e.id)) ? 1 : 0, 1] },
+    gelehrtenhut: { need: '15 Themen aus Klasse 5–10 mit 3 Sternen', prog: () => [TOPICS.filter((t) => t.kl[0] >= 5 && (S.stars[t.id] || 0) >= 3).length, 15] },
     kompass: { need: 'Alle 8 englischen Geschichten lesen (je 1 Stern)', prog: () => [Object.keys(S.stars).filter((id) => id.startsWith('en-read-') && S.stars[id] >= 1).length, 8] },
     herz: { need: '10 Aufgaben in der Fehler-Schmiede reparieren', prog: () => [S.fixed || 0, 10] },
     sonne: { need: '300 richtige Antworten', prog: () => [S.correct, 300] },
@@ -717,11 +719,17 @@
   const MA3 = window.MATH3({ choice, shuffle, pick, uniq, topics: () => TOPICS });
   MA3.TOPICS.forEach((t) => TOPICS.push(t));
   window.SF.TOPICS.forEach((t) => TOPICS.push({ id: t.id, realm: t.realm, sec: t.sec, title: t.title, de: t.de, flavor: t.flavor, icon: t.icon, kl: t.kl, sf: t.sf, gen: () => (t.fmt === 'sek' ? dataGen(t, t.realm) : skGen(t)) }));
+  /* ---------- Klasse 10 ---------- */
+  const MA4 = window.MATH4({ choice, shuffle, pick, uniq });
+  MA4.TOPICS.forEach((t) => TOPICS.push(t));
+  window.K10.TOPICS.forEach((t) => TOPICS.push({ id: t.id, realm: t.realm, sec: t.sec, title: t.title, de: t.de, flavor: t.flavor, icon: t.icon, kl: t.kl, sf: t.sf, gen: () => (t.fmt === 'sek' ? dataGen(t, t.realm) : skGen(t)) }));
   // Stoff, den es an der Hauptschule meist nicht gibt
   TOPICS.forEach((t) => { if (['ma-k8-binomisch', 'ma-k8-lgs', 'ma-k9-quadratisch'].includes(t.id)) t.sf = ['gy', 'rs']; });
   // Klassenstufen der bisherigen Themen (Stoff der 3./4. Klasse)
   const KL = { 'de-artikel': [2, 4], 'de-mehrzahl': [2, 4], 'de-abc': [2, 4], 'de-dass': [4, 6] };
   TOPICS.forEach((t) => { if (!t.kl) t.kl = KL[t.id] || [3, 4]; });
+  // Klasse 10 ist das Prüfungsjahr: der Stoff bis Klasse 9 bleibt dort aktuell
+  TOPICS.forEach((t) => { if (t.kl[1] === 9) t.kl = [t.kl[0], 10]; });
   const SFS = { gy: { name: 'Gymnasium', short: 'Gymnasium', info: 'mit Extra-Themen wie Trigonometrie, Literaturepochen und Radioaktivität' },
     rs: { name: 'Realschule / Gesamtschule', short: 'Realschule', info: 'mit einer Mischung aus Gymnasium- und Praxisthemen' },
     hs: { name: 'Hauptschule / Mittelschule', short: 'Hauptschule', info: 'mit Praxisthemen wie Geld im Alltag, Bewerbung und Berufsorientierung' } };
@@ -742,11 +750,11 @@
     gw: { name: 'Erdkunde & Geschichte', eb: 'Kartenkammer der Chronisten', icon: 'globe', intro: 'Reise über Kontinente und durch die Jahrhunderte: Länder, Klima, Steinzeit, Ritter, Revolutionen und Demokratie.' },
   };
   const realmList = () => (S.kl >= 5 ? ['de', 'en', 'ma', 'sk', 'gw'] : ['de', 'en', 'ma', 'sk']);
-  const klPick = (attr, cur, small) => [[1, 2, 3, 4], [5, 6, 7, 8, 9]].map((g, gi) => `<div class="klgrp">${gi ? 'Weiterführende Schule' : 'Grundschule'}</div>
-    <div class="klbtns ${small ? 'small' : ''} ${gi ? 'five' : ''}" role="radiogroup" aria-label="Klasse ${gi ? '5 bis 9' : '1 bis 4'}">${g.map((k) => `<button role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" ${attr}="${k}"><b>${k}</b><span>Klasse</span></button>`).join('')}</div>`).join('');
+  const klPick = (attr, cur, small) => [[1, 2, 3, 4], [5, 6, 7, 8, 9, 10]].map((g, gi) => `<div class="klgrp">${gi ? 'Weiterführende Schule' : 'Grundschule'}</div>
+    <div class="klbtns ${small ? 'small' : ''} ${gi ? 'six' : ''}" role="radiogroup" aria-label="Klasse ${gi ? '5 bis 10' : '1 bis 4'}">${g.map((k) => `<button role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" ${attr}="${k}"><b>${k}</b><span>Klasse</span></button>`).join('')}</div>`).join('');
 
   /* ---------- Lernpakete (Elternbereich) ---------- */
-  const PK = window.PACK({ choice, shuffle, pick, uniq, rnd, BILD, EM: LOW.EM, topic, MATOPICS: MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS),
+  const PK = window.PACK({ choice, shuffle, pick, uniq, rnd, BILD, EM: LOW.EM, topic, MATOPICS: MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS, MA4.TOPICS),
     ENWORDS: [].concat(...Object.keys(EN.V).filter((k) => k !== 'colours').map((k) => EN.V[k].map((x) => [x[0], x[1]]))) });
   const PACKKEY = 'ascheron-lernpakete-v1';
   let PACKS = [];
@@ -865,6 +873,7 @@
     if (Q.mode === 'preview') go('packedit');
     else if (Q.mode === 'normal' && Q.topic.pack) go(packById(Q.topic.pack) ? { name: 'pack', id: Q.topic.pack } : 'home');
     else if (Q.mode === 'normal') go({ name: 'realm', realm: Q.topic.realm });
+    else if (Q.mode === 'exam') go('exams');
     else go('home');
   }
   const parentsBack = () => go(P.active ? 'pass' : P.ids.length ? 'profiles' : 'onboard');
@@ -879,6 +888,7 @@
     if (document.querySelector('.modal-bg')) { closeModal(); return true; }
     if (view.name === 'quiz') { askLeave(); return true; }
     if (view.name === 'result') { backFromQuiz(); return true; }
+    if (view.name === 'examres' || view.name === 'zeugnis') { go('exams'); return true; }
     if (view.name === 'packedit') { DRAFT = null; go('parents'); return true; }
     if (view.name === 'parents') { parentsBack(); return true; }
     if (view.name === 'onboard' && P.ids.length) { go(P.active ? 'home' : 'profiles'); return true; }
@@ -919,7 +929,7 @@
           <div class="eyebrow">Ascheron · Velmora</div>
           <h1 class="title-deco" style="font-size:46px">Lern&shy;abenteuer</h1>
           ${divider}
-          <div class="eyebrow" style="color:var(--gold2)">Deutsch · Englisch · Mathe · Sachkunde · Klasse 1–9</div>
+          <div class="eyebrow" style="color:var(--gold2)">Deutsch · Englisch · Mathe · Sachkunde · Klasse 1–10</div>
           ${crest('stern', col, 'crest')}
         </div>
         <div class="frame" style="display:flex;flex-direction:column;gap:16px;align-items:center">
@@ -991,6 +1001,10 @@
           <div class="muted small">${doneToday ? 'Deine Serie: ' + S.streak.n + ' ' + (S.streak.n === 1 ? 'Tag' : 'Tage') : 'Belohnung: 50 Silber extra'}</div></div>
           ${doneToday ? `<span class="iconbtn" style="color:#7fc46f;border-color:#7fc46f">${icon('check')}</span>` : `<button class="btn gold" data-act="daily">Los!</button>`}
         </section>
+        ${S.kl >= 9 ? `<button class="frame card-btn topic examcard" data-go="exams">
+          <span class="ico">${icon('scroll')}</span>
+          <span><span class="eyebrow realm-eb">${S.kl >= 10 ? 'Prüfungsjahr' : 'Schon mal reinschnuppern'}</span><span class="t" style="display:block">Abschlussprüfungen</span><span class="f">${examHint()}</span></span>
+          ${icon('chev', 'chev')}</button>` : ''}
         ${mp.length ? `<div class="section-label"><span class="eyebrow" style="color:var(--gold2)">Auftragstafel der Gilde</span><i></i></div>
           ${mp.map((p) => { const n = dueDays(p), st = packStars(p), done = (S.boss || {})[p.id]; return `<button class="frame card-btn topic packcard ${n !== null && n >= 0 && n <= 3 && !done ? 'soon' : ''}" data-pack="${p.id}">
             <span class="ico">${icon(done ? 'trophy' : 'scroll')}</span>
@@ -1049,14 +1063,14 @@
       const pct = Math.round((Q.i / Q.qs.length) * 100);
       return `<main class="screen noNav" style="padding-bottom:220px">
         <div class="qtop">
-          <button class="iconbtn" data-act="leave" aria-label="Dungeon verlassen">${icon('x')}</button>
+          <button class="iconbtn" data-act="leave" aria-label="${Q.mode === 'exam' ? 'Prüfung abbrechen' : 'Dungeon verlassen'}">${icon('x')}</button>
           <div class="progress" role="progressbar" aria-label="Fortschritt" aria-valuenow="${Q.i}" aria-valuemax="${Q.qs.length}"><div style="width:${pct}%"></div></div>
-          <span class="combo" aria-label="Serie ${Q.combo}">${Q.combo >= 2 ? icon('flame') + Q.combo : ''}</span>
+          <span class="combo" aria-label="Serie ${Q.combo}">${Q.combo >= 2 && Q.mode !== 'exam' ? icon('flame') + Q.combo : ''}</span>
         </div>
-        <div class="eyebrow" style="text-align:center">${esc(Q.label)} · ${Q.i + 1} / ${Q.qs.length}</div>
+        <div class="eyebrow" style="text-align:center">${Q.mode === 'exam' ? `${esc(Q.secs[q.sec || 0])} · ${q.pts || 1} ${(q.pts || 1) === 1 ? 'Punkt' : 'Punkte'} · ${Q.i + 1} / ${Q.qs.length}` : `${esc(Q.label)} · ${Q.i + 1} / ${Q.qs.length}`}</div>
         <div class="qprompt">${esc(q.prompt)}${S.kl <= 2 && S.voice ? `<button class="speak tiny" data-say="${esc(readText(q))}" data-lang="de-DE" aria-label="Frage vorlesen">${icon('speaker')}</button>` : ''}</div>
         ${questionBody(q)}
-        ${q.t === 'choice' && q.opts.length > 2 || q.t === 'tiles' || q.t === 'num' ? `<button class="joker" data-act="joker" ${Q.jokers && !Q.answered ? '' : 'disabled'}>${icon('jester')}Tipp vom Narren (${Q.jokers})</button>` : ''}
+        ${Q.mode !== 'exam' && (q.t === 'choice' && q.opts.length > 2 || q.t === 'tiles' || q.t === 'num') ? `<button class="joker" data-act="joker" ${Q.jokers && !Q.answered ? '' : 'disabled'}>${icon('jester')}Tipp vom Narren (${Q.jokers})</button>` : ''}
       </main>
       <div class="sheet" id="sheet" role="status" aria-live="polite"></div>`;
     },
@@ -1081,6 +1095,81 @@
           ${R.again ? `<button class="btn gold wide" data-act="again">${icon('redo')}Nochmal spielen</button>` : ''}
           <button class="btn ghost wide" data-act="resback">Weiter</button>
         </div>
+      </main>`;
+    },
+
+    exams() {
+      const mine = sfOf();
+      const list = EXAMS.LIST.slice().sort((a, b) => (b.sf === mine) - (a.sf === mine));
+      return `<main class="screen">
+        <div class="topbar"><button class="iconbtn" data-go="home" aria-label="Zurück">${icon('back')}</button><span class="muted small">${klText(S.kl, S.sf)}</span></div>
+        <div class="hero" style="gap:6px">
+          <div class="eyebrow">Große Prüfungshalle von Velmora</div>
+          <h1 class="title-deco" style="font-size:34px">Abschluss&shy;prüfungen</h1>
+          ${divider}
+          <p class="muted small" style="margin:0">Drei Prüfungen für drei Schulformen, jede mit Deutsch, Mathe und Englisch. Wie in der echten Prüfung siehst du erst am Ende, was richtig war. Dann gibt es eine Note, und du kannst jede Aufgabe nachlesen.</p>
+        </div>
+        ${list.map((ex) => { const r = (S.exams || {})[ex.id] || {}, ok = examPassed(ex.id); return `<section class="frame excard ${ex.sf === mine ? 'mine' : ''}">
+          <div class="exhead"><span class="ico">${icon(ex.icon)}</span><div><div class="eyebrow realm-eb">${esc(ex.short)}${ex.sf === mine ? ' · Deine Schulform' : ''}</div><div class="big">${esc(ex.name)}</div></div></div>
+          <p class="muted small" style="margin:0">${esc(ex.desc)}</p>
+          <div class="exfach">${['de', 'ma', 'en'].map((f) => { const x = r[f]; return `<button class="exbtn ${x ? 'n' + x.best : ''}" data-exam="${ex.id}:${f}"><b>${FACH[f]}</b><span>${x ? 'Bestnote ' + x.best : 'noch offen'}</span></button>`; }).join('')}</div>
+          <button class="btn ghost" data-zeug="${ex.id}">${icon(ok ? 'trophy' : 'scroll')}${ok ? 'Zeugnis: bestanden' : 'Zeugnis ansehen'}</button>
+        </section>`; }).join('')}
+        <p class="muted small" style="margin:0;text-align:center">Übungsprüfungen, angelehnt an die zentralen Abschlussprüfungen der Länder (z. B. ZP 10, MSA, Quali). Aufgaben, Dauer und Notenschlüssel der echten Prüfung unterscheiden sich je nach Bundesland.</p>
+        ${navBar('home')}
+      </main>`;
+    },
+
+    examres() {
+      const R = view.res, ex = exById(R.ex);
+      const wrong = R.log.filter((l) => !l.ok).length;
+      const msg = R.note <= 2 ? 'Hervorragend!' : R.note <= 4 ? 'Bestanden!' : 'Noch nicht bestanden';
+      return `<main class="screen noNav examres">
+        <div class="hero" style="gap:8px">
+          <div class="eyebrow">${esc(ex.short)} · ${FACH[R.fach]}</div>
+          <h1 class="title-deco" style="font-size:34px">${msg}</h1>
+          <div class="notebig n${R.note}"><b>${R.note}</b><span>${NOTWORT[R.note]}</span></div>
+          <div style="font-size:19px;font-weight:700">${R.p} von ${R.max} Punkten · ${R.pct} %</div>
+        </div>
+        <section class="frame exsecs">${R.secs.map((s) => `<div class="secrow"><span>${esc(s.name)}</span><b>${s.got} / ${s.max}</b><i><em style="width:${s.max ? Math.round((s.got / s.max) * 100) : 0}%"></em></i></div>`).join('')}</section>
+        <div class="rewards" style="justify-content:center">
+          <span class="pill">${icon('sparkle')}+${R.xp} EP</span>
+          <span class="pill"><span class="coin s"></span>+${R.silver} Silber</span>
+        </div>
+        ${R.bonus ? `<div class="muted small" style="text-align:center">${esc(R.bonus)}</div>` : ''}
+        ${R.all ? `<button class="btn gold wide" data-zeug="${ex.id}">${icon(R.passed ? 'trophy' : 'scroll')}Zeugnis ansehen</button>` : ''}
+        <div class="row"><button class="btn ghost" data-exam="${ex.id}:${R.fach}">${icon('redo')}Nochmal</button><button class="btn ${R.all ? 'ghost' : 'gold'}" data-go="exams">Prüfungshalle</button></div>
+        <details class="frame exreview" ${wrong ? 'open' : ''}><summary>Alle Aufgaben durchsehen <span class="muted small">(${wrong} ${wrong === 1 ? 'Fehler' : 'Fehler'})</span></summary>
+          ${R.log.map((l, i) => `<div class="exq ${l.ok ? 'ok' : 'bad'}"><span class="badge">${icon(l.ok ? 'check' : 'x')}</span><div>
+            <div class="exqt">${i + 1}. ${esc(l.q)}</div>
+            ${l.ok ? `<div class="muted small">${esc(l.sol || '')} · ${l.pts} ${l.pts === 1 ? 'Punkt' : 'Punkte'}</div>` : `<div class="small">Richtig ist: <b>${esc(l.sol || '')}</b></div>${l.tip ? `<div class="muted small">${esc(l.tip)}</div>` : ''}`}
+          </div></div>`).join('')}
+        </details>
+      </main>`;
+    },
+
+    zeugnis() {
+      const ex = exById(view.ex) || EXAMS.LIST[0], r = (S.exams || {})[ex.id] || {};
+      const ns = ['de', 'ma', 'en'].map((f) => (r[f] ? r[f].best : null));
+      const done = ns.every(Boolean), ok = examPassed(ex.id);
+      const avg = done ? ns.reduce((a, b) => a + b, 0) / 3 : null;
+      const dnum = (d) => d.split('-').reduce((a, x) => a * 100 + +x, 0);
+      const last = ['de', 'ma', 'en'].map((f) => r[f] && r[f].d).filter(Boolean).sort((a, b) => dnum(a) - dnum(b)).pop();
+      const dt = last ? last.split('-').reverse().join('.') : '';
+      return `<main class="screen noNav">
+        <div class="topbar"><button class="iconbtn" data-go="exams" aria-label="Zurück">${icon('back')}</button><span class="muted small">${esc(ex.short)}</span></div>
+        <section class="zeugnis ${ok ? 'ok' : ''}">
+          <div class="zk">Gilde von Ascheron · Prüfungshalle Velmora</div>
+          <h1>Abschluss&shy;zeugnis</h1>
+          <div class="zsub">${esc(ex.name)}</div>
+          <p>${esc(S.name)} hat die Übungsprüfung abgelegt und folgende Noten erreicht:</p>
+          <div class="ztab">${['de', 'ma', 'en'].map((f, i) => `<div><span>${FACH[f]}</span><b>${ns[i] ? `${ns[i]} <i>(${NOTWORT[ns[i]]})</i>` : '<i>noch offen</i>'}</b></div>`).join('')}</div>
+          <div class="zavg">Durchschnitt: <b>${avg ? avg.toFixed(1).replace('.', ',') : '–'}</b></div>
+          <div class="zres">${!done ? 'Noch nicht alle Fächer geschrieben' : ok ? 'Bestanden' : 'Noch nicht bestanden'}</div>
+          <div class="zfoot"><span>${dt ? 'Velmora, den ' + dt : ''}</span>${ok ? crest('zeugnis', S.color, 'cr') : ''}</div>
+        </section>
+        <p class="muted small" style="margin:0;text-align:center">Es zählt in jedem Fach deine beste Note. Bestanden heißt hier: Durchschnitt 4,0 oder besser, keine 6 und höchstens eine 5.</p>
+        <button class="btn gold wide" data-go="exams">Zur Prüfungshalle</button>
       </main>`;
     },
 
@@ -1231,8 +1320,8 @@
       d.ma = Object.assign({ mal: [], pm: [], topics: [] }, d.ma);
       const ma = d.ma;
       const chip = (attr, v, on, label) => `<button class="tchip ${on ? 'on' : ''}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
-      const groups = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => {
-        const ts = MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS).filter((t) => t.kl[0] === k);
+      const groups = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => {
+        const ts = MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS, MA4.TOPICS).filter((t) => t.kl[0] === k);
         return ts.length ? `<div class="help" style="margin-top:8px">ab Klasse ${k}</div><div class="tchips">${ts.map((t) => chip('data-mtop', t.id, ma.topics.includes(t.id), esc(t.title))).join('')}</div>` : '';
       }).join('');
       return `<main class="screen noNav packedit">
@@ -1313,7 +1402,7 @@
         </section>
         <section class="frame small">
           <h3 style="margin-bottom:6px">Für Eltern</h3>
-          <p class="muted" style="margin:0">Die App begleitet Kinder von Klasse 1 bis 9 in Deutsch, Englisch, Mathe und Sachkunde (ab Klasse 5: Naturwissenschaften sowie Erdkunde &amp; Geschichte). Oben stellen Sie ein, für welche Klasse geübt wird, ab Klasse 5 auch die Schulform (Gymnasium, Realschule/Gesamtschule oder Hauptschule/Mittelschule). Dann erscheinen die passenden Themen, und frühere Klassen bleiben unter „Wiederholen“ erreichbar. In Klasse 1 und 2 können Fragen vorgelesen werden (Lautsprecher neben der Frage), Englisch läuft dort über Hören und Bilder. Englisch beginnt je nach Bundesland in Klasse 1 oder 3. Die Mathe-Aufgaben werden jedes Mal neu erzeugt. Sie funktioniert ohne Internet, sammelt keine Daten und enthält keine Werbung oder Käufe. Falsche Antworten landen in der „Fehler-Schmiede“ zum gezielten Wiederholen.</p>
+          <p class="muted" style="margin:0">Die App begleitet Kinder von Klasse 1 bis 10 in Deutsch, Englisch, Mathe und Sachkunde (ab Klasse 5: Naturwissenschaften sowie Erdkunde &amp; Geschichte). Oben stellen Sie ein, für welche Klasse geübt wird, ab Klasse 5 auch die Schulform (Gymnasium, Realschule/Gesamtschule oder Hauptschule/Mittelschule). Dann erscheinen die passenden Themen, und frühere Klassen bleiben unter „Wiederholen“ erreichbar. In Klasse 1 und 2 können Fragen vorgelesen werden (Lautsprecher neben der Frage), Englisch läuft dort über Hören und Bilder. Englisch beginnt je nach Bundesland in Klasse 1 oder 3. Die Mathe-Aufgaben werden jedes Mal neu erzeugt. Sie funktioniert ohne Internet, sammelt keine Daten und enthält keine Werbung oder Käufe. Falsche Antworten landen in der „Fehler-Schmiede“ zum gezielten Wiederholen. Ab Klasse 9 gibt es drei Übungs-Abschlussprüfungen (Hauptschulabschluss, Mittlerer Schulabschluss, Zentrale Prüfung Gymnasium) in Deutsch, Mathe und Englisch, mit Noten und Zeugnis.</p>
           <p class="muted" style="margin:8px 0 0">Im Elternbereich können Sie eigene Lernpakete anlegen: Lernwörter, Vokabeln, Rechenarten und Fragen aus der Schule. Daraus werden Übungen mit Countdown bis zur Prüfung.</p>
           <button class="btn ghost wide" data-act="parents" style="margin-top:12px">${icon('lock')}Elternbereich: Lernpakete</button>
         </section>
@@ -1454,7 +1543,7 @@
 
   function startQuiz(tp, mode, qsOverride) {
     let qs = qsOverride || tp.gen();
-    Q = { topic: tp, mode: mode || 'normal', qs, i: 0, correct: 0, mistakes: 0, combo: 0, maxCombo: 0, jokers: 2, answered: false, xp: 0, silver: 0, wrongs: 0,
+    Q = { topic: tp, mode: mode || 'normal', qs, i: 0, correct: 0, mistakes: 0, combo: 0, maxCombo: 0, jokers: mode === 'exam' ? 0 : 2, answered: false, xp: 0, silver: 0, wrongs: 0, log: [], secs: tp.secs || [],
       label: mode === 'daily' ? 'Tagesquest' : mode === 'review' ? 'Fehler-Schmiede' : mode === 'preview' ? 'Vorschau' : tp.title };
     prepQuestion();
     go('quiz');
@@ -1471,15 +1560,15 @@
     if (Q.answered) return;
     Q.answered = true; Q.lastOk = ok;
     const q = Q.qs[Q.i], tp = Q.topic;
-    const tid = q.tid || (tp && tp.id) || 'mix', pv = Q.mode === 'preview';
+    const tid = q.tid || (tp && tp.id) || 'mix', pv = Q.mode === 'preview', ex = Q.mode === 'exam';
     if (!pv) S.tstats[tid] = S.tstats[tid] || { c: 0, w: 0 };
     if (ok) {
       Q.correct++; Q.combo++; Q.maxCombo = Math.max(Q.maxCombo, Q.combo);
-      let sil = 5; if (Q.combo > 0 && Q.combo % 5 === 0) sil += 10;
+      let sil = 5; if (!ex && Q.combo > 0 && Q.combo % 5 === 0) sil += 10;
       Q.xp += 10; Q.silver += sil;
       if (!pv) { S.correct++; S.tstats[tid].c++; [].concat(q.learn || []).forEach((w) => { S.words[w] = 1; }); }
       if (Q.mode === 'review') { S.mistakes = S.mistakes.filter((m) => m.id !== q.id); S.fixed = (S.fixed || 0) + 1; }
-      sfx.ok(); buzz(30);
+      if (ex) sfx.tap(); else { sfx.ok(); buzz(30); }
     } else {
       Q.mistakes++; Q.combo = 0;
       if (!pv) { S.wrong++; S.tstats[tid].w++; }
@@ -1487,9 +1576,16 @@
         const copy = JSON.parse(JSON.stringify(q)); copy.id = copy.id || (Date.now() + '-' + rnd(1e6)); copy.tid = tid;
         S.mistakes = S.mistakes.filter((m) => !(m.prompt === copy.prompt && (m.big || m.gapText || m.say) === (copy.big || copy.gapText || copy.say))).concat([copy]).slice(-60);
       }
-      sfx.bad(); buzz([60, 40, 60]);
+      if (ex) sfx.tap(); else { sfx.bad(); buzz([60, 40, 60]); }
     }
     if (!pv) save();
+    if (ex) {
+      // Prüfung: keine Rückmeldung, erst am Ende wird ausgewertet
+      Q.log.push({ q: [q.prompt, q.statement, q.gapText, q.big].filter(Boolean).join(' – '), sol: solutionText, ok, tip: q.tip, pts: q.pts || 1, sec: q.sec || 0 });
+      const ref = Q, i = Q.i;
+      setTimeout(() => { if (Q === ref && Q.i === i && view.name === 'quiz') nextQ(); }, 650);
+      return;
+    }
     if (q.sayAfter) setTimeout(() => speak(q.sayAfter, q.sl), 250);
     showSheet(ok, solutionText, q.tip);
     const jk = document.querySelector('.joker'); if (jk) jk.disabled = true;
@@ -1512,6 +1608,7 @@
   }
   function finishQuiz() {
     if (Q.mode === 'preview') { sfx.win(); go('packedit'); toast(`Vorschau: ${Q.correct} von ${Q.qs.length} richtig`); return; }
+    if (Q.mode === 'exam') { finishExam(); return; }
     const total = Q.qs.length, wrong = total - Q.correct;
     let seal = false;
     const stars = wrong === 0 ? 3 : wrong <= 2 ? 2 : Q.correct >= total / 2 ? 1 : 0;
@@ -1554,14 +1651,113 @@
         <div class="muted small">Du kannst ${aw.length === 1 ? 'es' : 'sie'} in der Schatzkammer anlegen.</div>` : ''}
       <button class="btn gold wide" data-act="close">Hurra!</button>`);
   }
+  /* ---------- Abschlussprüfungen Klasse 10 (exams.js) ---------- */
+  const EXAMS = window.EXAMS;
+  const FACH = { de: 'Deutsch', ma: 'Mathe', en: 'Englisch' };
+  const exById = (id) => EXAMS.LIST.find((e) => e.id === id);
+  const noteOf = (pct) => EXAMS.NOTEN.find((n) => pct >= n[0]);
+  const NOTWORT = { 1: 'sehr gut', 2: 'gut', 3: 'befriedigend', 4: 'ausreichend', 5: 'mangelhaft', 6: 'ungenügend' };
+  let EXSEL = '';
+  function examPassed(id) {
+    const r = (S.exams || {})[id];
+    if (!r) return false;
+    const ns = ['de', 'ma', 'en'].map((f) => r[f] && r[f].best);
+    if (ns.some((n) => !n)) return false;
+    return ns.reduce((a, b) => a + b, 0) / 3 <= 4 && !ns.includes(6) && ns.filter((n) => n === 5).length <= 1;
+  }
+  function examHint() {
+    const done = EXAMS.LIST.filter((e) => examPassed(e.id)).map((e) => e.short);
+    if (done.length) return 'Bestanden: ' + done.join(', ');
+    const mine = EXAMS.LIST.find((e) => e.sf === sfOf());
+    return `${mine.short} für deine Schulform · Deutsch, Mathe, Englisch`;
+  }
+  const qKey = (x) => [x.prompt, x.statement, x.gapText, x.big, x.ans, x.opts ? x.opts[x.a].l : ''].join('|');
+  function examQs(ex, fach) {
+    const part = ex.parts[fach], qs = [], kl = S.kl, seen = new Set();
+    S.kl = 10; // Prüfungsniveau Klasse 10
+    try {
+      part.sections.forEach((sec, si) => {
+        let got = [];
+        if (sec.read) {
+          const all = reading(pick(sec.read), fach === 'en' ? 'en' : 'de');
+          got = shuffle(all.map((q, i) => i)).slice(0, sec.n).sort((a, b) => a - b).map((i) => all[i]);
+        } else {
+          let src = [];
+          for (let k = 0; got.length < sec.n && k < sec.n * 8; k++) {
+            if (!src.length) src = shuffle(sec.src.slice());
+            const id = src.pop();
+            let q = null;
+            if (id === 'pool') {
+              const free = (sec.pool || []).filter((p) => !seen.has(p[0]));
+              if (free.length) { const [pr, c, w, tip] = pick(free); q = choice({ prompt: pr, tip }, c, w); q.tid = `exam-${ex.id}-${fach}`; }
+            } else {
+              const tp = topic(id);
+              if (tp) {
+                q = shuffle(tp.gen().filter((x) => (x.t === 'choice' || x.t === 'num') && !x.passage && !x.listen && !seen.has(qKey(x))))[0] || null;
+                if (q) q.tid = id;
+              }
+            }
+            if (!q) continue;
+            seen.add(id === 'pool' ? q.prompt : qKey(q)); seen.add(qKey(q));
+            got.push(q);
+          }
+        }
+        got.forEach((q) => { q.sec = si; q.pts = sec.pts; qs.push(q); });
+      });
+    } finally { S.kl = kl; }
+    return qs;
+  }
+  function examIntro(id, fach) {
+    const ex = exById(id), part = ex && ex.parts[fach];
+    if (!part) return;
+    const n = part.sections.reduce((a, s) => a + s.n, 0), pts = part.sections.reduce((a, s) => a + s.n * s.pts, 0);
+    EXSEL = id + ':' + fach;
+    modal(`<div class="eyebrow">${esc(ex.short)} · Prüfungsfach</div><h2 class="title-deco" style="font-size:30px">${FACH[fach]}</h2>
+      <div class="exparts">${part.sections.map((s) => `<div><span>${esc(s.name)}</span><b>${s.n} × ${s.pts} P.</b></div>`).join('')}</div>
+      <div style="font-weight:700">${n} Aufgaben · ${pts} Punkte · etwa ${part.min} Minuten</div>
+      <p class="muted small" style="margin:0">Wie in der echten Prüfung: kein Narr, keine Tipps, und erst am Ende erfährst du, was richtig war. Ab 50 % der Punkte hast du bestanden (Note 4).</p>
+      <div class="row"><button class="btn ghost" data-act="close">Später</button><button class="btn gold" data-act="exgo">Prüfung starten</button></div>`);
+  }
+  function startExam(id, fach) {
+    const ex = exById(id);
+    if (!ex || !ex.parts[fach]) return;
+    const qs = examQs(ex, fach);
+    startQuiz({ id: `exam-${id}-${fach}`, title: `${ex.short} · ${FACH[fach]}`, realm: fach, exam: { id, fach }, secs: ex.parts[fach].sections.map((s) => s.name) }, 'exam', qs);
+  }
+  function finishExam() {
+    const ex = exById(Q.topic.exam.id), fach = Q.topic.exam.fach, part = ex.parts[fach];
+    const secs = part.sections.map((s) => ({ name: s.name, got: 0, max: 0 }));
+    Q.log.forEach((l) => { secs[l.sec].max += l.pts; if (l.ok) secs[l.sec].got += l.pts; });
+    const p = secs.reduce((a, s) => a + s.got, 0), max = secs.reduce((a, s) => a + s.max, 0);
+    const pct = max ? Math.round((p / max) * 100) : 0;
+    const note = noteOf(pct)[1];
+    S.exams = S.exams || {};
+    const R0 = S.exams[ex.id] = S.exams[ex.id] || {};
+    const old = R0[fach], wasPassed = examPassed(ex.id);
+    const better = !old || note < old.best;
+    R0[fach] = { p, max, note, best: old ? Math.min(old.best, note) : note, d: today(), n: ((old && old.n) || 0) + 1 };
+    let bonus = '';
+    const bs = [0, 120, 90, 60, 40, 0, 0][note];
+    if (better && bs) { Q.silver += bs; bonus = `${old ? 'Neue Bestnote' : 'Erste Prüfung geschrieben'}: +${bs} Silber!`; }
+    else if (note >= 5) bonus = 'Schau dir unten an, was noch nicht geklappt hat. Die falschen Aufgaben liegen jetzt in der Fehler-Schmiede.';
+    const nowPassed = examPassed(ex.id);
+    if (nowPassed && !wasPassed) { Q.silver += 150; bonus = (bonus ? bonus + ' ' : '') + 'Alle drei Fächer bestanden – dein Abschlusszeugnis ist fertig: +150 Silber!'; }
+    const before = rankOf(S.xp);
+    S.xp += Q.xp; S.silver += Q.silver; save();
+    const after = rankOf(S.xp);
+    go({ name: 'examres', res: { ex: ex.id, fach, secs, p, max, pct, note, log: Q.log, xp: Q.xp, silver: Q.silver, bonus, passed: nowPassed, all: ['de', 'ma', 'en'].every((f) => R0[f]) } });
+    if (note <= 4) sfx.win(); else sfx.coin();
+    const aw = checkAwards();
+    if (after > before || aw.length) setTimeout(() => celebrate(after > before ? after : -1, aw), 900);
+  }
   function setKl(n) {
-    if (!(n >= 1 && n <= 9) || n === S.kl) return;
+    if (!(n >= 1 && n <= 10) || n === S.kl) return;
     const up = n > S.kl; S.kl = n; save(); render();
     if (up) {
       sfx.win();
       const neu = TOPICS.filter((t) => t.kl[0] === n && sfOk(t)).length;
       modal(`<div class="eyebrow">Die Gilde verkündet</div>${crest(S.emblem, S.color)}<h2 class="title-deco" style="font-size:30px">Willkommen in Klasse ${n}!</h2>
-        <div style="font-size:18px;font-weight:700">${neu} neue Themen warten auf dich.</div><div class="muted small">Die Themen aus früheren Klassen findest du in jedem Fach unter „Wiederholen“.</div>
+        <div style="font-size:18px;font-weight:700">${neu} neue Themen warten auf dich.</div><div class="muted small">Die Themen aus früheren Klassen findest du in jedem Fach unter „Wiederholen“.${n === 10 ? ' Neu: In der Prüfungshalle warten drei Abschlussprüfungen!' : ''}</div>
         <button class="btn gold wide" data-act="close">Los geht's!</button>`);
     } else { sfx.tap(); toast(`Jetzt wird für Klasse ${n} geübt.`); }
   }
@@ -1596,6 +1792,11 @@
   function closeModal() { document.querySelectorAll('.modal-bg').forEach((m) => m.remove()); }
   function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
   function askLeave() {
+    if (Q && Q.mode === 'exam') {
+      modal(`<h2>Prüfung abbrechen?</h2><p style="margin:0" class="muted">Die Prüfung wird nicht gewertet. Du kannst sie jederzeit neu beginnen.</p>
+      <div class="row"><button class="btn ghost" data-act="close">Weiterschreiben</button><button class="btn gold" data-act="leaveyes">Abbrechen</button></div>`);
+      return;
+    }
     modal(`<h2>Dungeon verlassen?</h2><p style="margin:0" class="muted">Dein Fortschritt in diesem Dungeon geht verloren.</p>
       <div class="row"><button class="btn ghost" data-act="close">Bleiben</button><button class="btn gold" data-act="leaveyes">Verlassen</button></div>`);
   }
@@ -1654,6 +1855,8 @@
     if (d.kl) { setKl(+d.kl); return; }
     if (d.osf) { const nm = document.getElementById('nm'); view.nm = nm ? nm.value : ''; view.sf = d.osf; sfx.tap(); render(); return; }
     if (d.sf) { setSf(d.sf); return; }
+    if (d.exam) { sfx.tap(); examIntro(...d.exam.split(':')); return; }
+    if (d.zeug) { sfx.tap(); go({ name: 'zeugnis', ex: d.zeug }); return; }
     if (d.cur) { S.cur = d.cur; save(); sfx.tap(); render(); toast(d.cur === 'gold' ? 'Mathe rechnet jetzt mit Gold & Silber' : 'Mathe rechnet jetzt mit Euro & Cent'); return; }
     if (d.opt != null && view.name === 'quiz') { pickOpt(+d.opt, b); return; }
     if (d.tap != null && view.name === 'quiz') { tapWord(+d.tap, b); return; }
@@ -1674,6 +1877,7 @@
         P.ids.push(id); P.active = id; saveP(); save(); Q = null; sfx.win(); go('home');
       },
       daily, review,
+      exgo() { closeModal(); const [id, f] = (EXSEL || '').split(':'); startExam(id, f); },
       next: nextQ,
       check: checkNum,
       joker,
@@ -1768,14 +1972,19 @@
     const q = Q.qs[Q.i];
     const ok = i === q.a;
     const all = document.querySelectorAll('.opt');
+    const co = q.opts[q.a], sol = co.s ? `${co.key} (${co.l})` : co.em ? `${co.l} ${co.name || co.key}` : co.l;
+    if (Q.mode === 'exam') {
+      all.forEach((el, k) => el.classList.add(k === i ? 'picked' : 'dim'));
+      const g = document.getElementById('gap'); if (g) g.textContent = q.opts[i].l;
+      answer(ok, sol); return;
+    }
     all.forEach((el, k) => {
       if (k === q.a) { el.classList.add('ok'); el.insertAdjacentHTML('beforeend', `<span class="mark">${icon('check')}</span>`); }
       else if (k === i) { el.classList.add('bad'); el.insertAdjacentHTML('beforeend', `<span class="mark">${icon('x')}</span>`); }
       else el.classList.add('dim');
     });
     const gap = document.getElementById('gap'); if (gap) gap.textContent = q.opts[q.a].l;
-    const co = q.opts[q.a];
-    answer(ok, co.s ? `${co.key} (${co.l})` : co.em ? `${co.l} ${co.name || co.key}` : co.l);
+    answer(ok, sol);
   }
   function tapWord(i, btn) {
     if (Q.answered) return;
@@ -1826,7 +2035,7 @@
     const val = Number(Q.nv.replace('−', '-').replace(',', '.'));
     const ok = Math.abs(val - q.ans) < 1e-9;
     const box = document.getElementById('numdisp');
-    if (box) box.classList.add(ok ? 'ok' : 'bad');
+    if (box) box.classList.add(Q.mode === 'exam' ? 'picked' : ok ? 'ok' : 'bad');
     document.querySelectorAll('.key').forEach((k) => { k.disabled = true; });
     const c = document.getElementById('checkbtn'); if (c) c.style.display = 'none';
     answer(ok, numText(q));
@@ -1914,4 +2123,5 @@
   window.__Q = () => Q;
   window.__setKl = (k) => { S.kl = k; };
   window.__setSf = (k) => { S.sf = k; };
+  window.__examQs = (id, f) => examQs(exById(id), f);
 })();

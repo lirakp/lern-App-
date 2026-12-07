@@ -2,6 +2,15 @@
 
 Lern-App für die Klassen 1–9 (Deutsch, Englisch, Mathe, Sachkunde bzw. Naturwissenschaften, ab Klasse 5 auch Erdkunde & Geschichte) im Stil der „Bibel der Welt“.
 
+Version 1.6: **Gymnasium, Realschule und Hauptschule getrennt**
+- Ab Klasse 5 wählt man die **Schulform**: Gymnasium, Realschule/Gesamtschule oder Hauptschule/Mittelschule (beim Anlegen und im Pass unter „Meine Schulform“). Die Schulform steht neben der Klasse im Pass und auf der Profilkarte. Bestehende Spielstände starten mit „Realschule“, also mit allen bisherigen Themen.
+- **30 neue Extra-Themen**, im Fach mit einem goldenen Schild („Gymnasium“, „Hauptschule“ oder „Extra“) markiert:
+  - **Gymnasium:** Sinus/Kosinus/Tangens, exponentielles Wachstum, Strahlensätze, mehrstufige Zufallsversuche (Baumdiagramm), Literaturepochen, Erörtern & Argumentieren, Satzgefüge & Nebensätze, Gerund/Infinitiv, alle englischen Zeitformen, UK & USA, Atombau & Bindungen, Druck & Auftrieb, Radioaktivität & Kernenergie, Nerven/Hormone/Immunsystem, Quellen & Methoden, Weimarer Republik & NS-Zeit.
+  - **Hauptschule:** Geld im Alltag (Wechselgeld, Rabatt, Kassenzettel, Handyvertrag, Kilopreis), Lohn & Arbeitszeit, Einheiten umrechnen, Überschlagen & Schätzen, Prüfungstraining Abschluss, Bewerbung & Lebenslauf, Briefe/E-Mails/Formulare, häufige Fehlerwörter, Everyday English, English at work, Gesundheit & Erste Hilfe, Technik & Strom im Alltag, Berufsorientierung & Ausbildung, Geld/Konto/Verträge.
+  - **Realschule/Gesamtschule** bekommt eine Mischung: die anwendungsnahen Gymnasium-Themen und die Praxis-Themen der Hauptschule.
+- Binomische Formeln, Gleichungssysteme und quadratische Gleichungen erscheinen nicht mehr bei der Hauptschule.
+- Alle neuen Mathe-Aufgaben werden von `tools/math3check.js` nachgerechnet.
+
 Version 1.5: **Klasse 5–9**
 - Klassenwahl jetzt von 1 bis 9 (Grundschule 1–4 und weiterführende Schule 5–9), beim Anlegen und im Pass. Frühere Klassen bleiben unter „Wiederholen“.
 - **Mathe (25 neue Themen):** große Zahlen, Teilbarkeit & Primzahlen, Fläche, Volumen, Brüche, Dezimalzahlen, negative Zahlen, Winkel, Prozent, Dreisatz, Terme, Gleichungen, Statistik, Wahrscheinlichkeit, lineare Funktionen, binomische Formeln, Gleichungssysteme, Kreis, Zinsen, Potenzen & Wurzeln, Pythagoras, quadratische Gleichungen, Körper. Alle Aufgaben werden neu erzeugt und von `tools/math2check.js` nachgerechnet. Das Zahlenfeld hat bei Bedarf eine **Minus-Taste** und ein Komma.
@@ -53,7 +62,7 @@ Update: Die neue APK einfach über die alte installieren. Der Spielstand bleibt 
 Die App braucht kein Internet, sammelt keine Daten, hat keine Werbung und keine Käufe.
 
 ## Ordner
-- `web/` – Quellcode (Inhalte: `data-de.js`, `data-en.js`, `data-low.js` (Klasse 1–2), `data-sk.js` (Sachkunde), `math.js`, `math2.js` (Mathe 5–9), `data-sek.js` (Deutsch & Englisch 5–9), `data-nw.js` (Naturwissenschaften), `data-gw.js` (Erdkunde & Geschichte), `pack.js` (Lernpakete); Logik: `app.js`; Stil: `app.css`)
+- `web/` – Quellcode (Inhalte: `data-de.js`, `data-en.js`, `data-low.js` (Klasse 1–2), `data-sk.js` (Sachkunde), `math.js`, `math2.js` (Mathe 5–9), `math3.js` (Mathe nach Schulform), `data-sf.js` (Extra-Themen nach Schulform), `data-sek.js` (Deutsch & Englisch 5–9), `data-nw.js` (Naturwissenschaften), `data-gw.js` (Erdkunde & Geschichte), `pack.js` (Lernpakete); Logik: `app.js`; Stil: `app.css`)
 - `android/` – Android-Hülle (WebView + Text-to-Speech). **`release.keystore` aufheben!** Updates müssen mit demselben Schlüssel signiert werden.
 - `tools/` – Bündeln, Tests, Screenshots, Icons
 
@@ -63,6 +72,7 @@ node tools/bundle.js   # web/ → dist/index.html
 node tools/test.js     # prüft alle Themen für jede Klasse
 node tools/mathcheck.js # rechnet alle Mathe-Aufgaben nach (Klasse 1–4)
 node tools/math2check.js # rechnet alle Mathe-Aufgaben nach (Klasse 5–9)
+node tools/math3check.js # rechnet die Mathe-Extras nach Schulform nach
 node tools/packtest.js  # testet Elternbereich und Lernpakete
 node tools/audit.js     # sucht doppeldeutige Antworten und Sprachfehler
 ./build-apk.sh         # → dist/Lernabenteuer-Ascheron.apk

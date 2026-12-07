@@ -2,6 +2,7 @@
 
 Offline-Lern-App für Android (und Browser) für **Klasse 1–9** im Fantasy-Stil:
 Deutsch, Englisch, Mathe, Sachkunde bzw. Naturwissenschaften und ab Klasse 5 Erdkunde & Geschichte.
+Ab Klasse 5 wählt man die Schulform (Gymnasium, Realschule/Gesamtschule, Hauptschule/Mittelschule) und bekommt passende Extra-Themen.
 Bis zu 4 Kinder pro Gerät, Sterne, Ränge, Wappen zum Sammeln und ein Elternbereich mit eigenen Lernpaketen.
 Die App geht nie ins Internet, sammelt keine Daten und hat keine Werbung.
 
@@ -15,6 +16,7 @@ node tools/bundle.js      # web/ → dist/index.html
 node tools/test.js        # prüft alle Themen für Klasse 1–9 (Playwright)
 node tools/mathcheck.js   # rechnet Mathe Klasse 1–4 nach
 node tools/math2check.js  # rechnet Mathe Klasse 5–9 nach
+node tools/math3check.js  # rechnet die Mathe-Extras nach Schulform nach
 node tools/packtest.js    # testet Elternbereich und Lernpakete
 node tools/audit.js       # sucht doppeldeutige Antworten und Sprachfehler
 ./build-apk.sh            # → dist/Lernabenteuer-Ascheron.apk

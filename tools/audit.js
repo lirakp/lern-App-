@@ -10,7 +10,7 @@ const path = require('path');
     const fill = (q, o) => (q.gapText || '').replace('___', o).replace(/^(der|die|das) /, '');
     for (let kl = 1; kl <= 9; kl++) {
       window.__setKl(kl);
-      for (const t of window.__TOPICS.filter((x) => x.kl[0] <= kl && kl <= x.kl[1])) for (let k = 0; k < 25; k++) for (const q of t.gen()) {
+      for (const t of window.__TOPICS.filter((x) => x.kl[0] <= kl && kl <= x.kl[1])) for (let k = 0; k < (t.sf ? 60 : 25); k++) for (const q of t.gen()) {
         const opts = q.opts ? q.opts.map((o) => o.key || o.l) : [];
         lines.push([t.id, q.prompt, q.big, q.gapText, q.statement, q.tip, q.opts ? opts.join('|') : ''].join(' ¦ '));
         if (q.mark && q.mark.split(' … ').some((part) => !q.statement.includes(part))) out.push(`${t.id}: Zielwort „${q.mark}“ fehlt im Satz`);

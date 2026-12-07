@@ -40,6 +40,8 @@ const path = require('path');
   });
   const perKl = await p.evaluate(() => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((kl) => ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1]).length).join('/')));
   console.log('Themen je Klasse (de/en/ma/sk/gw):', perKl.map((x, i) => `Kl${i + 1}: ${x}`).join('  '));
+  const perSf = await p.evaluate(() => ['gy', 'rs', 'hs'].map((sf) => sf + ': ' + [5, 6, 7, 8, 9].map((kl) => 'Kl' + kl + ' ' + ['de', 'en', 'ma', 'sk', 'gw'].map((r) => window.__TOPICS.filter((t) => t.realm === r && t.kl[0] <= kl && kl <= t.kl[1] && (!t.sf || t.sf.includes(sf))).length).join('/')).join('  ')));
+  console.log('Themen je Schulform:'); perSf.forEach((x) => console.log('  ', x));
   console.log('TOPICS:', await p.evaluate(() => window.__TOPICS.length), 'problems:', problems.length);
   problems.slice(0, 30).forEach((x) => console.log('  ', x));
   // Onboarding + ein Quiz komplett durchklicken (immer erste Antwort / Kacheln der Reihe nach)
@@ -135,6 +137,27 @@ const path = require('path');
   await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
   await p.fill('#nm', 'Sek'); await p.click('[data-okl="7"]'); await p.click('[data-act="start"]');
   console.log('Kl7 Fächer:', await p.$$eval('[data-realm]', (bs) => bs.map((b) => b.dataset.realm + '=' + b.querySelector('.big').textContent).join(', ')));
+  const closeModals = async () => { await p.waitForTimeout(600); while (await p.$('.modal [data-act="close"]')) { await p.click('.modal [data-act="close"]'); await p.waitForTimeout(300); } };
+  async function play(tid, label) {
+    await closeModals();
+    await p.click('[data-go="home"]').catch(() => {});
+    await p.click(`[data-realm="${tid.slice(0, 2)}"]`);
+    if (!(await p.isVisible(`[data-topic="${tid}"]`))) { const sm = await p.$('details.older summary'); if (sm) await sm.click(); }
+    await p.click(`[data-topic="${tid}"]`);
+    for (let i = 0; i < 12; i++) {
+      if (!(await p.$('.qprompt'))) break;
+      if (await p.$('.opt')) await p.click('.opt >> nth=0');
+      else if (await p.$('.key')) { if (await p.$('[data-key="−"]')) await p.click('[data-key="−"]'); await p.click('[data-key="4"]'); await p.click('[data-act="check"]'); }
+      else if (await p.$('.tile')) { while (await p.$('.tile:not(.used)') && !(await p.$('#sheet.show'))) await p.click('.tile:not(.used) >> nth=0'); }
+      await p.waitForSelector('#sheet.show', { timeout: 3000 });
+      await p.click('[data-act="next"]');
+    }
+    await p.waitForSelector('.result', { timeout: 3000 });
+    console.log(label, 'finished', tid, await p.textContent('.result h1'));
+    await p.click('[data-act="resback"]');
+    while (await p.$('.modal [data-act="close"]')) await p.click('.modal [data-act="close"]');
+  }
+  const visible = async (realm, tid) => { await closeModals(); await p.click('[data-go="home"]').catch(() => {}); await p.click(`[data-realm="${realm}"]`); return !!(await p.$(`[data-topic="${tid}"]`)); };
   for (const tid of ['de-k7-konjunktiv', 'de-k5-kasus', 'de-k5-satzglieder', 'en-k7-if', 'en-k5-verbs', 'en-k5-jobs', 'ma-k7-gleichungen', 'ma-k6-negativ', 'sk-nw-strom', 'sk-nw-stoffe', 'gw-europa', 'gw-antike']) {
     await p.click('[data-go="home"]').catch(() => {});
     await p.click(`[data-realm="${tid.slice(0, 2)}"]`);
@@ -155,6 +178,26 @@ const path = require('path');
   }
   await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="pass"]'); await p.click('[data-kl="9"]');
   console.log('Klasse 9 Modal:', (await p.textContent('.modal')).replace(/\s+/g, ' ').slice(0, 80)); await p.click('[data-act="close"]');
+  // --- Schulformen ---
+  await p.evaluate(() => localStorage.clear());
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
+  await p.fill('#nm', 'Haupt'); await p.click('[data-okl="7"]'); await p.click('[data-osf="hs"]');
+  console.log('Name nach Schulwahl erhalten:', await p.inputValue('#nm'));
+  await p.click('[data-act="start"]');
+  while (await p.$('.modal [data-act="close"]')) await p.click('.modal [data-act="close"]');
+  console.log('Chip:', await p.textContent('.pass .klchip'));
+  for (const tid of ['ma-hs-k7-alltag', 'ma-hs-k5-einheiten', 'ma-hs-k5-schaetzen', 'de-hs-k5-fehlerwoerter', 'de-hs-k6-alltagstexte', 'en-hs-k6-everyday', 'sk-hs-k7-technik', 'sk-hs-k6-gesundheit', 'gw-hs-k7-beruf', 'gw-hs-k7-geld']) await play(tid, 'HS Kl7');
+  console.log('HS Kl7 sieht Gymnasium-Thema gw-gy-k7-methoden:', await visible('gw', 'gw-gy-k7-methoden'), '(soll false)');
+  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="pass"]'); await p.click('[data-kl="9"]'); await p.click('[data-act="close"]');
+  for (const tid of ['ma-hs-k9-abschluss', 'ma-hs-k8-lohn', 'en-hs-k8-work', 'de-hs-k8-bewerbung']) await play(tid, 'HS Kl9');
+  console.log('HS Kl9 sieht quadratische Gleichungen:', await visible('ma', 'ma-k9-quadratisch'), '| Trigonometrie:', await visible('ma', 'ma-gy-k9-trigo'), '(beide sollen false)');
+  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="pass"]'); await p.click('[data-sf="gy"]');
+  console.log('Toast:', (await p.textContent('.toast').catch(() => '-')).trim()); await p.click('[data-go="home"]');
+  console.log('Chip nach Wechsel:', await p.textContent('.pass .klchip'));
+  for (const tid of ['ma-gy-k9-trigo', 'ma-gy-k9-strahlensatz', 'ma-gy-k9-wachstum', 'ma-gy-k8-baum', 'de-gy-k8-epochen', 'de-gy-k8-eroerterung', 'de-gy-k7-nebensatz', 'en-gy-k9-tenses', 'en-gy-k8-gerund', 'en-gy-k7-culture', 'sk-gy-k9-kern', 'sk-gy-k8-atome', 'sk-gy-k8-druck', 'sk-gy-k8-steuerung', 'gw-gy-k9-weimar', 'gw-gy-k7-methoden', 'ma-k9-quadratisch']) await play(tid, 'GY Kl9');
+  console.log('GY Kl9 sieht Prüfungstraining Hauptschule:', await visible('ma', 'ma-hs-k9-abschluss'), '(soll false)');
+  await p.click('[data-go="home"]').catch(() => {}); await p.click('[data-go="profiles"]');
+  console.log('Profilkarte:', await p.textContent('.prof .klchip'));
   console.log('errors:', errs.length ? errs : 'none');
   await b.close();
 })();

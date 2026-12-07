@@ -153,7 +153,7 @@
   const fresh = () => ({
     v: 1, name: '', emblem: 'stern', color: 'burgund', owned: ['stern', 'burgund', 'smaragd', 'saphir'],
     xp: 0, silver: 0, stars: {}, plays: {}, tstats: {}, correct: 0, wrong: 0, mistakes: [], words: {},
-    daily: '', streak: { last: '', n: 0 }, best: 0, fixed: 0, cur: 'eur', kl: 4, sound: true, voice: true, boss: {},
+    daily: '', streak: { last: '', n: 0 }, best: 0, fixed: 0, cur: 'eur', kl: 4, sf: 'rs', sound: true, voice: true, boss: {},
   });
   // Bis zu 4 Abenteurer, jeder mit eigenem Spielstand unter KEY-<id>
   const PKEY = 'ascheron-abenteurer-v1', MAXP = 4;
@@ -597,7 +597,7 @@
       return choice({ prompt: q, em, tip, left: [a].concat(w).some((x) => String(x).length > 24) }, a, w);
     });
     if (tp.thermo) for (let i = 0; i < 3; i++) { const t = kl <= 1 ? 5 * ri(1, 7) : ri(2, 38); qs.push({ t: 'num', prompt: 'Wie warm ist es? Lies das Thermometer ab.', svg: thermoSvg(t), unit: '°C', ans: t, tip: `Die rote Säule endet bei ${t}. Es sind ${t} Grad Celsius.` }); }
-    if (tp.calc) MA2.CALC[tp.calc](3).forEach((q) => qs.push(q));
+    if (tp.calc) (MA3.CALC[tp.calc] || MA2.CALC[tp.calc])(3).forEach((q) => qs.push(q));
     if (tp.list) listQs(tp, 4).forEach((q) => qs.push(q));
     const out = shuffle(qs);
     if (tp.pairs) { const ps = shuffle(tp.pairs).slice(0, 4); out.splice(4, 0, { t: 'match', prompt: 'Finde die Paare!', hint: 'Tippe links ein Tier, dann rechts sein Kind.', sl: SAY_DE, pairs: ps, tip: ps.map((x) => `${x[0]} – ${x[1]}`).join(' · ') }); }
@@ -713,11 +713,25 @@
   SEK.ENVT.forEach(([k, title, de, ic, kl]) => { EN.V[k] = SEK.ENV[k]; TOPICS.push({ id: 'en-k5-' + k, realm: 'en', sec: 'Words', title, de, flavor: 'Wortschatz der Seefahrer', icon: ic, kl, gen: () => vocab(k) }); });
   window.NW.TOPICS.forEach((t) => TOPICS.push({ id: 'sk-nw-' + t.id, realm: 'sk', sec: t.sec, title: t.title, flavor: t.flavor, icon: t.icon, kl: t.kl, gen: () => skGen(t) }));
   window.GW.TOPICS.forEach((t) => TOPICS.push({ id: 'gw-' + t.id, realm: 'gw', sec: t.sec, title: t.title, flavor: t.flavor, icon: t.icon, kl: t.kl, gen: () => skGen(t) }));
+  /* ---------- Extra-Themen nach Schulform (gy = Gymnasium, rs = Realschule/Gesamtschule, hs = Hauptschule/Mittelschule) ---------- */
+  const MA3 = window.MATH3({ choice, shuffle, pick, uniq, topics: () => TOPICS });
+  MA3.TOPICS.forEach((t) => TOPICS.push(t));
+  window.SF.TOPICS.forEach((t) => TOPICS.push({ id: t.id, realm: t.realm, sec: t.sec, title: t.title, de: t.de, flavor: t.flavor, icon: t.icon, kl: t.kl, sf: t.sf, gen: () => (t.fmt === 'sek' ? dataGen(t, t.realm) : skGen(t)) }));
+  // Stoff, den es an der Hauptschule meist nicht gibt
+  TOPICS.forEach((t) => { if (['ma-k8-binomisch', 'ma-k8-lgs', 'ma-k9-quadratisch'].includes(t.id)) t.sf = ['gy', 'rs']; });
   // Klassenstufen der bisherigen Themen (Stoff der 3./4. Klasse)
   const KL = { 'de-artikel': [2, 4], 'de-mehrzahl': [2, 4], 'de-abc': [2, 4], 'de-dass': [4, 6] };
   TOPICS.forEach((t) => { if (!t.kl) t.kl = KL[t.id] || [3, 4]; });
-  const shown = (t) => t.kl[0] <= S.kl && S.kl <= t.kl[1];
-  const earlier = (t) => t.kl[1] < S.kl;
+  const SFS = { gy: { name: 'Gymnasium', short: 'Gymnasium', info: 'mit Extra-Themen wie Trigonometrie, Literaturepochen und Radioaktivität' },
+    rs: { name: 'Realschule / Gesamtschule', short: 'Realschule', info: 'mit einer Mischung aus Gymnasium- und Praxisthemen' },
+    hs: { name: 'Hauptschule / Mittelschule', short: 'Hauptschule', info: 'mit Praxisthemen wie Geld im Alltag, Bewerbung und Berufsorientierung' } };
+  const sfOf = () => (SFS[S.sf] ? S.sf : 'rs');
+  const sfOk = (t) => !t.sf || t.sf.includes(sfOf());
+  const shown = (t) => t.kl[0] <= S.kl && S.kl <= t.kl[1] && sfOk(t);
+  const earlier = (t) => t.kl[1] < S.kl && sfOk(t);
+  const klText = (kl, sf) => `Klasse ${kl}${kl >= 5 ? ' · ' + SFS[SFS[sf] ? sf : 'rs'].short : ''}`;
+  const sfTag = (t) => (t.sf ? `<span class="sftag">${t.sf.length === 1 ? SFS[t.sf[0]].short : 'Extra'}</span>` : '');
+  const sfPick = (attr, cur) => `<div class="sfbtns" role="radiogroup" aria-label="Schulform">${['gy', 'rs', 'hs'].map((k) => `<button role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" ${attr}="${k}"><b>${SFS[k].short}</b><span>${k === 'rs' ? 'auch Gesamt-, Ober-, Sekundarschule' : k === 'hs' ? 'auch Mittel-, Werkrealschule' : 'G8 / G9'}</span></button>`).join('')}</div>`;
   const topic = (id) => TOPICS.find((t) => t.id === id);
   const REALMS = {
     de: { name: 'Deutsch', eb: 'Bibliothek der Runen', icon: 'tower', intro: 'Jeder Saal ist ein Dungeon. Schaffe 10 Aufgaben und sammle bis zu drei Sterne.' },
@@ -732,7 +746,7 @@
     <div class="klbtns ${small ? 'small' : ''} ${gi ? 'five' : ''}" role="radiogroup" aria-label="Klasse ${gi ? '5 bis 9' : '1 bis 4'}">${g.map((k) => `<button role="radio" aria-checked="${cur === k}" class="${cur === k ? 'on' : ''}" ${attr}="${k}"><b>${k}</b><span>Klasse</span></button>`).join('')}</div>`).join('');
 
   /* ---------- Lernpakete (Elternbereich) ---------- */
-  const PK = window.PACK({ choice, shuffle, pick, uniq, rnd, BILD, EM: LOW.EM, topic, MATOPICS: MA.TOPICS.concat(MA2.TOPICS),
+  const PK = window.PACK({ choice, shuffle, pick, uniq, rnd, BILD, EM: LOW.EM, topic, MATOPICS: MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS),
     ENWORDS: [].concat(...Object.keys(EN.V).filter((k) => k !== 'colours').map((k) => EN.V[k].map((x) => [x[0], x[1]]))) });
   const PACKKEY = 'ascheron-lernpakete-v1';
   let PACKS = [];
@@ -914,6 +928,7 @@
           <div class="field"><label>In welche Klasse gehst du?</label>
             ${klPick('data-okl', view.kl)}
           </div>
+          ${view.kl >= 5 ? `<div class="field"><label>Auf welche Schulform gehst du?</label>${sfPick('data-osf', view.sf || 'rs')}</div>` : ''}
           <div class="field"><label>Wähle die Farbe deines Wappens</label>
             <div class="colors">${['burgund', 'smaragd', 'saphir'].map((c) => `<button class="colorbtn ${c === col ? 'on' : ''}" style="background:${COLORS[c].c}" data-col="${c}" aria-label="${COLORS[c].name}"></button>`).join('')}</div>
           </div>
@@ -929,7 +944,7 @@
         return `<button class="frame card-btn prof ${id === P.active ? 'cur' : ''}" data-prof="${id}" aria-label="${esc(st.name)} – weiter spielen">
           ${crest(st.emblem, st.color, 'cr')}
           <span class="pname">${esc(st.name)}</span>
-          <span class="klchip">Klasse ${st.kl || 4}</span>
+          <span class="klchip">${klText(st.kl || 4, st.sf)}</span>
           <span class="rankrow" style="justify-content:center"><span class="rank">${RANKS[ri].r}</span><span class="muted small">${RANKS[ri].t}</span></span>
           <span class="starcount">${starIcon(true)}${stars}</span>
         </button>`;
@@ -964,7 +979,7 @@
           ${crest(S.emblem, S.color)}
           <div>
             <div class="name">${esc(S.name)}</div>
-            <div class="rankrow"><span class="rank">Rang ${r.r}</span><span class="muted small">${r.t}</span><span class="klchip">Klasse ${S.kl}</span></div>
+            <div class="rankrow"><span class="rank">Rang ${r.r}</span><span class="muted small">${r.t}</span><span class="klchip">${klText(S.kl, S.sf)}</span></div>
             <div class="xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
             <div class="xptext">${nx ? `${S.xp} / ${nx.xp} EP bis Rang ${nx.r}` : `${S.xp} EP · Höchster Rang!`}</div>
           </div>
@@ -1002,7 +1017,7 @@
       const secs = uniq(ts.map((t) => t.sec));
       const card = (t) => `<button class="frame card-btn topic" data-topic="${t.id}">
             <span class="ico">${icon(t.icon)}</span>
-            <span><span class="t" style="display:block">${esc(t.title)}</span><span class="f">${esc(t.de ? t.de + ' · ' + t.flavor : /^ma-(k\d-)?(geld|sach)$/.test(t.id) ? t.flavor + ' · ' + (S.cur === 'gold' ? 'Gold & Silber' : 'Euro & Cent') : t.flavor)}</span></span>
+            <span><span class="t" style="display:block">${esc(t.title)}${sfTag(t)}</span><span class="f">${esc(t.de ? t.de + ' · ' + t.flavor : /^ma-(k\d-)?(geld|sach)$/.test(t.id) ? t.flavor + ' · ' + (S.cur === 'gold' ? 'Gold & Silber' : 'Euro & Cent') : t.flavor)}</span></span>
             <span class="stars" aria-label="${S.stars[t.id] || 0} von 3 Sternen">${[1, 2, 3].map((i) => starIcon((S.stars[t.id] || 0) >= i)).join('')}</span>
           </button>`;
       const st = realmStars(view.realm);
@@ -1010,7 +1025,7 @@
         <div class="topbar"><button class="iconbtn" data-go="home" aria-label="Zurück">${icon('back')}</button>
           <span class="starcount" style="font-size:17px">${starIcon(true)}${st.got} / ${st.max}</span></div>
         <div class="hero" style="gap:6px">
-          <div class="eyebrow">${rm.eb} <span class="nw">·&nbsp;Klasse&nbsp;${S.kl}</span></div>
+          <div class="eyebrow">${rm.eb} <span class="nw">·&nbsp;${klText(S.kl, S.sf).replace(/ /g, '&nbsp;')}</span></div>
           <h1 class="title-deco" style="font-size:36px">${rm.name}</h1>
           ${divider}
           <p class="muted small" style="margin:0">${rm.intro}</p>
@@ -1217,7 +1232,7 @@
       const ma = d.ma;
       const chip = (attr, v, on, label) => `<button class="tchip ${on ? 'on' : ''}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
       const groups = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => {
-        const ts = MA.TOPICS.concat(MA2.TOPICS).filter((t) => t.kl[0] === k);
+        const ts = MA.TOPICS.concat(MA2.TOPICS, MA3.TOPICS).filter((t) => t.kl[0] === k);
         return ts.length ? `<div class="help" style="margin-top:8px">ab Klasse ${k}</div><div class="tchips">${ts.map((t) => chip('data-mtop', t.id, ma.topics.includes(t.id), esc(t.title))).join('')}</div>` : '';
       }).join('');
       return `<main class="screen noNav packedit">
@@ -1287,6 +1302,7 @@
         <section class="frame" style="display:flex;flex-direction:column;gap:6px">
           <div class="klrow"><span>Ich lerne gerade für</span>
             ${klPick('data-kl', S.kl, true)}</div>
+          ${S.kl >= 5 ? `<div class="klrow"><span>Meine Schulform</span>${sfPick('data-sf', sfOf())}<span class="muted small" style="font-weight:400">${SFS[sfOf()].name}: ${SFS[sfOf()].info}.</span></div>` : ''}
           <button class="toggle" data-act="sound" role="switch" aria-checked="${S.sound}"><span>Töne &amp; Vibration</span><span class="switch ${S.sound ? 'on' : ''}"></span></button>
           <button class="toggle" data-act="voice" role="switch" aria-checked="${S.voice}"><span>Vorlese-Stimme</span><span class="switch ${S.voice ? 'on' : ''}"></span></button>
           <button class="toggle" data-act="testvoice"><span>Stimme testen</span>${icon('speaker', 'chev')}</button>
@@ -1297,7 +1313,7 @@
         </section>
         <section class="frame small">
           <h3 style="margin-bottom:6px">Für Eltern</h3>
-          <p class="muted" style="margin:0">Die App begleitet Kinder von Klasse 1 bis 9 in Deutsch, Englisch, Mathe und Sachkunde (ab Klasse 5: Naturwissenschaften sowie Erdkunde &amp; Geschichte). Oben stellen Sie ein, für welche Klasse geübt wird. Dann erscheinen die passenden Themen, und frühere Klassen bleiben unter „Wiederholen“ erreichbar. In Klasse 1 und 2 können Fragen vorgelesen werden (Lautsprecher neben der Frage), Englisch läuft dort über Hören und Bilder. Englisch beginnt je nach Bundesland in Klasse 1 oder 3. Die Mathe-Aufgaben werden jedes Mal neu erzeugt. Sie funktioniert ohne Internet, sammelt keine Daten und enthält keine Werbung oder Käufe. Falsche Antworten landen in der „Fehler-Schmiede“ zum gezielten Wiederholen.</p>
+          <p class="muted" style="margin:0">Die App begleitet Kinder von Klasse 1 bis 9 in Deutsch, Englisch, Mathe und Sachkunde (ab Klasse 5: Naturwissenschaften sowie Erdkunde &amp; Geschichte). Oben stellen Sie ein, für welche Klasse geübt wird, ab Klasse 5 auch die Schulform (Gymnasium, Realschule/Gesamtschule oder Hauptschule/Mittelschule). Dann erscheinen die passenden Themen, und frühere Klassen bleiben unter „Wiederholen“ erreichbar. In Klasse 1 und 2 können Fragen vorgelesen werden (Lautsprecher neben der Frage), Englisch läuft dort über Hören und Bilder. Englisch beginnt je nach Bundesland in Klasse 1 oder 3. Die Mathe-Aufgaben werden jedes Mal neu erzeugt. Sie funktioniert ohne Internet, sammelt keine Daten und enthält keine Werbung oder Käufe. Falsche Antworten landen in der „Fehler-Schmiede“ zum gezielten Wiederholen.</p>
           <p class="muted" style="margin:8px 0 0">Im Elternbereich können Sie eigene Lernpakete anlegen: Lernwörter, Vokabeln, Rechenarten und Fragen aus der Schule. Daraus werden Übungen mit Countdown bis zur Prüfung.</p>
           <button class="btn ghost wide" data-act="parents" style="margin-top:12px">${icon('lock')}Elternbereich: Lernpakete</button>
         </section>
@@ -1543,11 +1559,16 @@
     const up = n > S.kl; S.kl = n; save(); render();
     if (up) {
       sfx.win();
-      const neu = TOPICS.filter((t) => t.kl[0] === n).length;
+      const neu = TOPICS.filter((t) => t.kl[0] === n && sfOk(t)).length;
       modal(`<div class="eyebrow">Die Gilde verkündet</div>${crest(S.emblem, S.color)}<h2 class="title-deco" style="font-size:30px">Willkommen in Klasse ${n}!</h2>
         <div style="font-size:18px;font-weight:700">${neu} neue Themen warten auf dich.</div><div class="muted small">Die Themen aus früheren Klassen findest du in jedem Fach unter „Wiederholen“.</div>
         <button class="btn gold wide" data-act="close">Los geht's!</button>`);
     } else { sfx.tap(); toast(`Jetzt wird für Klasse ${n} geübt.`); }
+  }
+  function setSf(k) {
+    if (!SFS[k] || k === sfOf()) return;
+    S.sf = k; save(); sfx.tap(); render();
+    toast(`Schulform: ${SFS[k].name}. Die Themen wurden angepasst.`);
   }
   function switchProfile(id) {
     if (!P.ids.includes(id)) return;
@@ -1631,6 +1652,8 @@
     if (d.prof) { switchProfile(d.prof); return; }
     if (d.okl) { const nm = document.getElementById('nm'); view.nm = nm ? nm.value : ''; view.kl = +d.okl; sfx.tap(); render(); return; }
     if (d.kl) { setKl(+d.kl); return; }
+    if (d.osf) { const nm = document.getElementById('nm'); view.nm = nm ? nm.value : ''; view.sf = d.osf; sfx.tap(); render(); return; }
+    if (d.sf) { setSf(d.sf); return; }
     if (d.cur) { S.cur = d.cur; save(); sfx.tap(); render(); toast(d.cur === 'gold' ? 'Mathe rechnet jetzt mit Gold & Silber' : 'Mathe rechnet jetzt mit Euro & Cent'); return; }
     if (d.opt != null && view.name === 'quiz') { pickOpt(+d.opt, b); return; }
     if (d.tap != null && view.name === 'quiz') { tapWord(+d.tap, b); return; }
@@ -1647,7 +1670,7 @@
         if (P.ids.length >= MAXP) { toast('Es gibt schon 4 Abenteurer.'); return; }
         if (!view.kl) { toast('Bitte wähle deine Klasse.'); return; }
         const id = 'p' + Date.now().toString(36);
-        S = fresh(); S.name = nm.slice(0, 16); S.color = view.color || 'burgund'; S.kl = view.kl;
+        S = fresh(); S.name = nm.slice(0, 16); S.color = view.color || 'burgund'; S.kl = view.kl; S.sf = view.kl >= 5 ? view.sf || 'rs' : 'rs';
         P.ids.push(id); P.active = id; saveP(); save(); Q = null; sfx.win(); go('home');
       },
       daily, review,
@@ -1890,4 +1913,5 @@
   window.__PK = PK;
   window.__Q = () => Q;
   window.__setKl = (k) => { S.kl = k; };
+  window.__setSf = (k) => { S.sf = k; };
 })();
